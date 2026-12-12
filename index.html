@@ -1,30 +1,32 @@
 <!doctype html>
-<html lang="en">
+<html lang="pt-BR" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tenno Utils</title>
+    <title>Tenno Utils — Warframe Real-Time Companion</title>
     <meta
       name="description"
-      content="Tenno Utils is a real-time Warframe utility tracker for world state, cycles, void fissures, sortie, archon hunts, invasions, and weekly activities."
+      content="Real-time Warframe companion dashboard for open-world cycles, Void Fissures, Baro Ki'Teer, Sortie, Archon Hunt, Arbitration, Nightwave, Invasions, and weekly activities."
     />
-    <meta name="theme-color" content="#1c1c1c" />
+    <meta name="theme-color" content="#11161f" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <link
       rel="canonical"
       href="https://xxluishenriquexx.github.io/tenno_utils/"
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="manifest" href="/manifest.webmanifest" />
 
     <meta property="og:type" content="website" />
     <meta
       property="og:url"
       content="https://xxluishenriquexx.github.io/tenno_utils/"
     />
-    <meta property="og:title" content="Tenno Utils" />
+    <meta property="og:title" content="Tenno Utils — Warframe Companion" />
     <meta
       property="og:description"
-      content="Real-time Warframe utility tracker for world state, cycles, void fissures, sortie, archon hunts, invasions, and weekly activities."
+      content="Real-time Warframe second-screen companion for cycles, fissures, Baro Ki'Teer, Sortie, Archon Hunt, Nightwave, invasions, and weekly checklist."
     />
     <meta
       property="og:image"
@@ -36,10 +38,10 @@
       name="twitter:url"
       content="https://xxluishenriquexx.github.io/tenno_utils/"
     />
-    <meta name="twitter:title" content="Tenno Utils" />
+    <meta name="twitter:title" content="Tenno Utils — Warframe Companion" />
     <meta
       name="twitter:description"
-      content="Real-time Warframe utility tracker for world state, cycles, void fissures, sortie, archon hunts, invasions, and weekly activities."
+      content="Real-time Warframe companion dashboard for world state, cycles, fissures, Baro Ki'Teer, Sortie, Archon Hunt, Nightwave, invasions, and weekly activities."
     />
     <meta
       name="twitter:image"
@@ -48,8 +50,26 @@
 
     <link rel="preconnect" href="https://api.warframestat.us" crossorigin />
     <link rel="dns-prefetch" href="https://api.warframestat.us" />
+    <link rel="preconnect" href="https://cdn.warframestat.us" crossorigin />
+    <link rel="dns-prefetch" href="https://cdn.warframestat.us" />
+
+    <script>
+      (function () {
+        try {
+          var raw = localStorage.getItem("tenno_utils_preferences");
+          if (raw) {
+            var parsed = JSON.parse(raw);
+            var theme = parsed && parsed.state && parsed.state.theme;
+            if (theme === "light" || theme === "dark") {
+              document.documentElement.classList.remove("dark", "light");
+              document.documentElement.classList.add(theme);
+            }
+          }
+        } catch (_) {}
+      })();
+    </script>
   </head>
-  <body class="bg-background text-foreground font-sans">
+  <body class="bg-background text-foreground font-sans antialiased">
     <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

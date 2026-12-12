@@ -1,17 +1,11 @@
-import { Clock, Info } from "lucide-react";
-
+import { Compass, Flame, Moon, Snowflake, Sun, SunMoon } from "lucide-react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { SectionHeader } from "@/components/ui/section-header";
-import { Typography } from "@/components/ui/typograph";
-import { Empty } from "@/components/ui/empty";
-
-import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
+  Countdown,
+  GameIcon,
+  SectionCard,
+  StatusBadge,
+} from "@/components/domain";
+import { Skeleton } from "@/components/ui/skeleton";
 import type {
   CambionCycle,
   CetusCycle,
@@ -19,11 +13,13 @@ import type {
   EarthCycle,
   VallisCycle,
   ZarimanCycle,
-} from "@/types/worldState.types";
-import { getTimeRemaining } from "@/utils/getTimeRemaining";
-import { getCycleState } from "@/utils/getCycleState";
+} from "@/lib/api/schemas";
+import { getUiCopy } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
+import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
+import type { BaseSectionProps } from "./section.types";
 
-interface Props {
+interface CyclesProps extends BaseSectionProps {
   earth: EarthCycle | null;
   vallis: VallisCycle | null;
   cambion: CambionCycle | null;
@@ -32,74 +28,175 @@ interface Props {
   zariman: ZarimanCycle | null;
 }
 
-function Cycles({ earth, vallis, cambion, cetus, duviri, zariman }: Props) {
-  const cycles = [
-    { name: "Earth", data: earth, icon: WARFRAME_ICONS.syndicates.earth },
-    { name: "Cetus", data: cetus, icon: WARFRAME_ICONS.syndicates.ostron },
-    { name: "Vallis", data: vallis, icon: WARFRAME_ICONS.syndicates.solaris },
-    {
-      name: "Cambion",
-      data: cambion,
-      icon: WARFRAME_ICONS.syndicates.necraloid,
-    },
-    {
-      name: "Zariman",
-      data: zariman,
-      icon: WARFRAME_ICONS.syndicates.holdfasts,
-    },
-    { name: "Duviri", data: duviri, icon: WARFRAME_ICONS.activities.steelPath },
-  ];
+function getCycleTone(state?: string) {
+  const lower = state?.toLowerCase() ?? "";
+  if (lower === "day" || lower === "fass" || lower === "joy") {
+    return { tone: "day" as const, icon: <Sun className="size-3" /> };
+  }
+  if (lower === "night" || lower === "vome" || lower === "sorrow" || lower === "fear") {
+    return { tone: "night" as const, icon: <Moon className="size-3" /> };
+  }
+  if (lower === "warm" || lower === "anger") {
+    return { tone: "warm" as const, icon: <Flame className="size-3" /> };
+  }
+  if (lower === "cold" || lower === "envy") {
+    return { tone: "cold" as const, icon: <Snowflake className="size-3" /> };
+  }
+  return { tone: "info" as const, icon: undefined };
+}
 
-  if (!cycles.some((cycle) => cycle.data))
-    return (
-      <Empty
-        title="Cycles"
-        description="No cycles found"
-        src={WARFRAME_ICONS.activities.steelPath}
-      />
-    );
-
+function CyclesSkeleton() {
   return (
-    <Collapsible className="space-y-4">
-      <CollapsibleTrigger className="flex w-full">
-        <SectionHeader
-          title="Cycles"
-          src={WARFRAME_ICONS.activities.steelPath}
-        />
-      </CollapsibleTrigger>
-
-      <CollapsibleContent className="grid grid-cols-2 gap-2">
-        {cycles.map(({ name, data, icon }) => {
-          const state = getCycleState(data?.state);
-          const timeLeft = getTimeRemaining(data?.expiry);
-
-          return (
-            <Card key={name} className="gap-2">
-              <div className="flex items-center gap-2">
-                <img
-                  className="size-6 object-contain"
-                  src={icon}
-                  alt={name}
-                  width={24}
-                  height={24}
-                  decoding="async"
-                />
-                <Typography variant="h3">{name}</Typography>
-              </div>
-
-              <Badge className="capitalize" variant="highlight">
-                <Info /> {state}
-              </Badge>
-
-              <Badge>
-                <Clock /> {timeLeft}
-              </Badge>
-            </Card>
-          );
-        })}
-      </CollapsibleContent>
-    </Collapsible>
+    <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div
+          key={i}
+          className="flex flex-col gap-2 rounded-xl border border-border/80 bg-surface-elevated/40 p-3"
+        >
+          <div className="flex items-center gap-2">
+            <Skeleton className="size-5 rounded-md" />
+            <Skeleton className="h-4 w-20" />
+          </div>
+          <Skeleton className="h-5 w-16 rounded-full" />
+          <Skeleton className="h-5 w-24 rounded-full" />
+        </div>
+      ))}
+    </div>
   );
 }
 
-export { Cycles };
+export function Cycles({
+  earth,
+  vallis,
+  cambion,
+  cetus,
+  duviri,
+  zariman,
+  language,
+  compact,
+  ...sectionProps
+}: CyclesProps) {
+  const copy = getUiCopy(language);
+
+  const items = [
+    {
+      id: "cetus",
+      name: "Cetus",
+      subtitle: "Plains of Eidolon",
+      state: cetus?.state,
+      expiry: cetus?.expiry,
+      icon: WARFRAME_ICONS.syndicates.ostron,
+    },
+    {
+      id: "vallis",
+      name: "Orb Vallis",
+      subtitle: "Fortuna",
+      state: vallis?.state,
+      expiry: vallis?.expiry,
+      icon: WARFRAME_ICONS.syndicates.solaris,
+    },
+    {
+      id: "cambion",
+      name: "Cambion Drift",
+      subtitle: "Deimos",
+      state: cambion?.state,
+      expiry: cambion?.expiry,
+      icon: WARFRAME_ICONS.syndicates.necraloid,
+    },
+    {
+      id: "duviri",
+      name: "Duviri",
+      subtitle: "Spiral",
+      state: duviri?.state,
+      expiry: duviri?.expiry,
+      icon: undefined,
+    },
+    {
+      id: "zariman",
+      name: "Zariman",
+      subtitle: "Chrysalith",
+      state: zariman?.state,
+      expiry: zariman?.expiry,
+      icon: WARFRAME_ICONS.syndicates.holdfasts,
+    },
+    {
+      id: "earth",
+      name: language === "pt" ? "Terra" : "Earth",
+      subtitle: "Forest",
+      state: earth?.state,
+      expiry: earth?.expiry,
+      icon: WARFRAME_ICONS.syndicates.earth,
+    },
+  ];
+
+  const hasAny = items.some((item) => Boolean(item.state || item.expiry));
+
+  return (
+    <SectionCard
+      id="section-cycles"
+      title={copy.sections.cycles}
+      icon={<SunMoon className="size-4" aria-hidden="true" />}
+      language={language}
+      compact={compact}
+      isEmpty={!sectionProps.isLoading && !sectionProps.isError && !hasAny}
+      emptyTitle={copy.empty.cyclesTitle}
+      emptyDescription={copy.empty.cyclesDesc}
+      skeleton={<CyclesSkeleton />}
+      {...sectionProps}
+    >
+      <div
+        className={cn(
+          "grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3",
+          compact && "gap-1.5",
+        )}
+      >
+        {items.map((cycle) => {
+          const visual = getCycleTone(cycle.state);
+
+          return (
+            <div
+              key={cycle.id}
+              className={cn(
+                "flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-surface-elevated/55 transition-colors hover:border-primary/30",
+                compact ? "p-2.5" : "p-3",
+              )}
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <GameIcon
+                  src={cycle.icon}
+                  alt={cycle.name}
+                  size="sm"
+                  fallbackIcon={Compass}
+                  tintClassName="bg-primary"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-foreground">
+                    {cycle.name}
+                  </p>
+                  {!compact && (
+                    <p className="truncate text-[11px] text-muted-foreground">
+                      {cycle.subtitle}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-1.5">
+                <StatusBadge
+                  label={cycle.state ?? copy.unknown}
+                  tone={visual.tone}
+                  icon={visual.icon}
+                />
+                <Countdown
+                  target={cycle.expiry}
+                  language={language}
+                  size="sm"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </SectionCard>
+  );
+}

@@ -1,7 +1,5 @@
-import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
+import { resolveFactionIcon } from "@/lib/icons";
 
-export function getFactionIcon(faction: string) {
-  return WARFRAME_ICONS.factions[
-    faction as keyof typeof WARFRAME_ICONS.factions
-  ];
+export function getFactionIcon(faction: string): string | undefined {
+  return resolveFactionIcon(faction);
 }

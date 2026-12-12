@@ -1,98 +1,142 @@
+import { Star, Swords } from "lucide-react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
-import { Card } from "@/components/ui/card";
-import { Empty } from "@/components/ui/empty";
-import { SectionHeader } from "@/components/ui/section-header";
-import { Typography } from "@/components/ui/typograph";
-
-import type { SteelPath as SteelPathType } from "@/types/worldState.types";
+  Countdown,
+  GameIcon,
+  ItemRow,
+  SectionCard,
+} from "@/components/domain";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
+import type { SteelPath as SteelPathType } from "@/lib/api/schemas";
+import { getUiCopy } from "@/lib/i18n";
+import { resolveRewardImage } from "@/lib/icons";
+import { cn } from "@/lib/utils";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
-import { getTimeRemaining } from "@/utils/getTimeRemaining";
+import { usePreferencesStore } from "@/stores/preferences.store";
+import type { BaseSectionProps } from "./section.types";
 
-interface Props {
+interface SteelPathProps extends BaseSectionProps {
   data: SteelPathType | null;
 }
 
-function SteelPath({ data }: Props) {
-  if (!data)
-    return (
-      <Empty
-        title="Steel Path"
-        description="No Steel Path reward rotation found."
-        src={WARFRAME_ICONS.activities.steelPath}
-      />
-    );
+export function SteelPath({
+  data,
+  language,
+  compact,
+  ...sectionProps
+}: SteelPathProps) {
+  const copy = getUiCopy(language);
+  const favorites = usePreferencesStore((s) => s.favorites);
+  const toggleFavorite = usePreferencesStore((s) => s.toggleFavorite);
 
-  const currentReward = data.currentReward;
-  const hasRivenInName = currentReward?.name?.includes("Riven");
+  const reward = data?.currentReward;
+  const rewardImage = resolveRewardImage({
+    thumbnail: reward?.thumbnail,
+    name: reward?.name,
+  });
+
+  const watched = reward?.name
+    ? favorites.some((fav) =>
+        reward.name.toLowerCase().includes(fav.toLowerCase()),
+      )
+    : false;
+
+  const upcomingRotation = data
+    ? data.rotation
+        .filter((entry) => entry.name !== reward?.name)
+        .slice(0, 3)
+    : [];
 
   return (
-    <Collapsible className="space-y-4">
-      <CollapsibleTrigger className="flex w-full">
-        <SectionHeader
-          title="Steel Path"
+    <SectionCard
+      id="section-steel-path"
+      title={copy.sections.steelPath}
+      icon={
+        <GameIcon
           src={WARFRAME_ICONS.activities.steelPath}
+          alt={copy.sections.steelPath}
+          size="sm"
+          tintClassName="bg-gold"
+          fallbackIcon={Swords}
         />
-      </CollapsibleTrigger>
-
-      <CollapsibleContent>
-        <Card>
-          <div className="flex items-center justify-between">
-            <Typography variant="h3">Weekly Purchase</Typography>
-
-            {data.expiry && (
-              <Typography variant="p">
-                {getTimeRemaining(data.expiry)}
-              </Typography>
-            )}
-          </div>
-
-          {currentReward && (
-            <div className="flex flex-row items-center justify-between p-4 border border-border rounded-lg">
-              <div className="flex-1 min-w-0">
-                <Typography variant="h5">
-                  {currentReward.name ?? "Current reward"}
-                </Typography>
-
-                {typeof currentReward.cost === "number" && (
-                  <div className="flex items-center gap-1">
-                    <img
-                      className="size-4 object-contain"
-                      src={WARFRAME_ICONS.currencies.SteelEssence}
-                      alt="Steel Essence"
-                      width={16}
-                      height={16}
-                      loading="lazy"
-                      decoding="async"
-                    />
-
-                    <Typography variant="p">
-                      {currentReward.cost.toLocaleString()}
-                    </Typography>
-                  </div>
-                )}
-              </div>
-
-              {hasRivenInName && (
-                <img
-                  src={WARFRAME_ICONS.currencies.Riven}
-                  alt="Riven"
-                  className="size-10 object-contain"
-                  width={40}
-                  height={40}
-                  loading="lazy"
-                  decoding="async"
+      }
+      language={language}
+      compact={compact}
+      isEmpty={!sectionProps.isLoading && !sectionProps.isError && !data}
+      emptyTitle={copy.empty.steelPathTitle}
+      emptyDescription={copy.empty.steelPathDesc}
+      skeleton={<Skeleton className="h-24 w-full rounded-xl" />}
+      {...sectionProps}
+    >
+      {data && reward && (
+        <div className="flex flex-col gap-3">
+          <ItemRow
+            compact={compact}
+            highlighted={watched}
+            leading={
+              <GameIcon
+                src={rewardImage}
+                alt={reward.name}
+                size="xl"
+                fallbackIcon={Swords}
+              />
+            }
+            title={reward.name}
+            subtitle={copy.steelPath.weeklyOffer}
+            meta={
+              typeof reward.cost === "number" ? (
+                <Badge variant="gold" className="gap-1 tabular-nums">
+                  <GameIcon
+                    src={WARFRAME_ICONS.currencies.SteelEssence}
+                    alt={copy.steelEssence}
+                    size="xs"
+                  />
+                  <span>{reward.cost.toLocaleString()}</span>
+                </Badge>
+              ) : undefined
+            }
+            trailing={
+              <div className="flex items-center gap-1.5">
+                <Countdown
+                  target={data.expiry}
+                  language={language}
+                  size="sm"
+                  showSeconds={false}
                 />
-              )}
+                <button
+                  type="button"
+                  onClick={() => toggleFavorite(reward.name)}
+                  aria-label={watched ? copy.unpinFavorite : copy.pinFavorite}
+                  aria-pressed={watched}
+                  className={cn(
+                    "inline-flex size-8 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-muted",
+                    watched
+                      ? "text-gold"
+                      : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  <Star className={cn("size-4", watched && "fill-current")} />
+                </button>
+              </div>
+            }
+          />
+
+          {upcomingRotation.length > 0 && !compact && (
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                {copy.steelPath.nextRotation}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {upcomingRotation.map((entry) => (
+                  <Badge key={entry.name} variant="outline" className="text-[11px]">
+                    {entry.name}
+                  </Badge>
+                ))}
+              </div>
             </div>
           )}
-        </Card>
-      </CollapsibleContent>
-    </Collapsible>
+        </div>
+      )}
+    </SectionCard>
   );
 }
-
-export { SteelPath };

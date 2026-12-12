@@ -1,181 +1,102 @@
 # Tenno Utils
 
-<div style="display: inline_block">
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/react/default.svg"
-    alt="React"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/typescript/default.svg"
-    alt="TypeScript"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/vite/default.svg"
-    alt="Vite"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/tanstack/default.svg"
-    alt="TanStack"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img 
-    src="https://cdn.jsdelivr.net/gh/devicons/devicon@latest/icons/zustand/zustand-original.svg" 
-    alt="Zustand" 
-    width="24"
-    height="24" 
-  /> 
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/tailwind-css/default.svg"
-    alt="Tailwind CSS"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/lucide/default.svg"
-    alt="Lucide"
-    width="24"
-    height="24"
-  />
-  &nbsp;&nbsp;
-  <img
-    src="https://cdn.jsdelivr.net/gh/glincker/thesvg@main/public/icons/shadcn-ui/default.svg"
-    alt="shadcn/ui"
-    width="24"
-    height="24"
-  />
-</div>
-<br />
+**Companion web em tempo real para Warframe** — projetado como segunda tela rápida, responsiva e personalizável para desktop e celular, já que o app oficial não pode ser usado enquanto o jogo está aberto no PC.
 
-**A real-time Warframe companion dashboard designed to keep essential in-game information accessible in one place.**
-
-Tenno Utils is a web application that provides a centralized view of Warframe's dynamic world state, helping players track missions, activities, events, and world cycles without constantly switching between the game and external resources.
-
-## Features
-
-### World State Tracking
-
-Access real-time information about Warframe's activities and dynamic events:
-
-- **Alerts** — Available alert missions and their rewards.
-- **Arbitrations** — Current arbitration missions.
-- **Archon Hunt** — Weekly Archon Hunt information.
-- **Archimedeas** — Available Archimedea activities.
-- **Fissures** — Active Void Fissure missions and their locations.
-- **Invasions** — Ongoing invasion missions and rewards.
-- **Sortie** — Current daily Sortie missions.
-- **Steel Path** — Active Steel Path missions.
-- **Syndicate Missions** — Available syndicate assignments.
-- **Void Trader** — Baro Ki'Teer's availability and related information.
-- **Events** — Current in-game events.
-
-### Open World Cycles
-
-Track the current state and rotation of Warframe's open-world locations:
-
-- Cetus / Plains of Eidolon
-- Fortuna / Orb Vallis
-- Cambion Drift
-- Duviri
-- Earth
-- Zariman
-
-### Weekly Activities
-Keep track of recurring weekly activities through a dedicated checklist.
-- Mark activities as completed.
-- Automatically persist progress between sessions.
-- Reset the checklist according to Warframe's weekly reset schedule (Monday at 00:00 UTC).
-
-## Data Source
-```text
-https://api.warframestat.us/pc
-```
-The application uses this data to display current missions, events, rotations, and other dynamic game information.
-Data availability and update frequency depend on the Warframe Stat API.
-
-## Getting Started
-### Installation
-Clone the repository:
-```bash
-git clone https://github.com/xXLuisHenriqueXx/tenno_utils.git
-```
-
-Navigate to the project directory:
-```bash
-cd tenno_utils
-```
-
-Install dependencies:
-```bash
-yarn install
-```
-
-### Development
-Start the development server:
-```bash
-yarn dev
-```
-
-The application will be available at:
-```text
-http://localhost:3000
-```
-
-## Available Scripts
-| Command | Description |
-|---|---|
-| `yarn dev` | Starts the development server |
-| `yarn build` | Generates the production build |
-| `yarn preview` | Previews the production build |
-| `yarn lint` | Runs ESLint |
-| `yarn check` | Checks code formatting with Prettier |
-| `yarn format` | Formats the codebase and applies ESLint fixes |
-| `yarn generate-routes` | Regenerates TanStack Router route definitions |
-
-## Project Structure
-The application follows a feature-oriented structure using TanStack Router's file-based routing.
-```text
-tenno_utils/
-├── .github/
-│   └── workflows/       # GitHub Actions workflows
-├── .vscode/             # Editor configuration
-├── src/
-│   ├── routes/          # Application routes
-│   ├── components/      # Reusable UI components
-│   ├── hooks/           # Custom React hooks
-│   ├── stores/          # Zustand state stores
-│   └── ...              # Application modules
-├── public/              # Static assets
-├── package.json
-├── tsconfig.json
-├── vite.config.ts
-└── README.md
-```
-
-## Contributing
-Contributions, suggestions, and bug reports are welcome.
-1. Fork the repository.
-2. Create a feature branch.
-3. Implement your changes.
-4. Submit a pull request describing the changes.
-Please keep contributions consistent with the existing TypeScript conventions and project architecture.
-
-## Disclaimer
-Tenno Utils is an independent community project and is not affiliated with, endorsed by, or sponsored by Digital Extremes.
-Warframe and all related assets and trademarks belong to their respective owners.
+Publicado em: **[https://xxluishenriquexx.github.io/tenno_utils/](https://xxluishenriquexx.github.io/tenno_utils/)**
 
 ---
 
-**Built for Tenno, by a Tenno.**
+## Funcionalidades
+
+### Estado do Mundo em Tempo Real
+- **Ciclos de Mundo Aberto**: Cetus (Plains of Eidolon), Orb Vallis, Cambion Drift, Duviri, Zariman e Terra com badges de estado e timers ao vivo.
+- **Fissuras do Void Unificadas**: Abas **Normal**, **Steel Path** e **Tempestade (Void Storm)** + filtros por relíquia (`Lith`, `Meso`, `Neo`, `Axi`, `Requiem`, `Omnia`).
+- **Baro Ki'Teer**: Status de presença ou contagem regressiva de chegada, Relay, busca no inventário (Ducats/Créditos) e monitoramento de favoritos.
+- **Invasões**: Filtros por facção e recompensa, ícones das recompensas via CDN, progresso e destaque para itens monitorados.
+- **Incursão (Sortie) & Caça aos Arcontes**: Chefe, facção, missões ordenadas e modificadores com descrição detalhada.
+- **Arbitragem, Alertas, Nightwave, Percurso de Aço (Teshin), Arquimedias (Deep & Temporal) e Eventos/Construções de Frota** (Balor Fomorian e Razorback Armada).
+- **Checklist Semanal**: Controle local de atividades semanais com reset automático toda segunda-feira às 00:00 UTC.
+
+### Camada de Dados & Performance
+- **TanStack Query + Zod**: Cache inteligente, retry com backoff exponencial, validação tolerante e normalização das respostas da API.
+- **Polling Inteligente**: Intervalo configurável (30s a 5m ou manual), pausa automática quando a aba está oculta (`visibilitychange`), atualização ao retornar o foco e ao reconectar à internet.
+- **Relógio Único Compartilhado**: Todos os countdowns e o indicador "Atualizado há Xs" compartilham um único timer de 1s no cliente.
+- **Code Splitting & PWA**: Seções secundárias carregadas sob demanda (`React.lazy`) e `manifest.webmanifest` para instalação no celular/desktop.
+
+### Personalização
+- **Idioma (PT-BR / EN)** para a interface e para os dados da API WarframeStat.
+- **Tema Escuro (Orokin) e Claro**, além de modo **Confortável / Compacto** para uso em segunda tela.
+- **Organização de Seções**: Mostrar/ocultar, recolher/expandir e reordenar por drag-and-drop ou botões acessíveis subir/descer.
+- **Favoritos / Watchlist**: Monitoramento de itens com destaque visual, toasts e suporte opt-in à **Notification API** do navegador.
+- **Backup em JSON**: Exportação/importação validada com migração segura de schema versionado no `localStorage`.
+
+---
+
+## Como Rodar Localmente
+
+### Pré-requisitos
+- Node.js 22+
+- Yarn
+
+### Instalação e Execução
+```bash
+git clone https://github.com/xXLuisHenriqueXx/tenno_utils.git
+cd tenno_utils
+yarn install
+yarn dev
+```
+
+Acesse em `http://localhost:3000/tenno_utils/`.
+
+### Scripts Disponíveis
+| Comando | Descrição |
+|---|---|
+| `yarn dev` | Inicia o servidor de desenvolvimento |
+| `yarn build` | Gera o build de produção em `dist/` |
+| `yarn preview` | Visualiza o build de produção localmente |
+| `yarn typecheck` | Executa checagem estrita do TypeScript (`tsc --noEmit`) |
+| `yarn lint` | Executa o ESLint |
+| `yarn test` | Executa os testes unitários e smoke tests (Vitest) |
+| `yarn test:watch` | Executa o Vitest em modo interativo |
+| `yarn check` | Verifica formatação com Prettier |
+| `yarn format` | Formata o código e aplica fixes do ESLint |
+
+---
+
+## Estrutura de Pastas
+
+```text
+tenno_utils/
+├── .github/workflows/       # Deploy automatizado no GitHub Pages
+├── public/                  # Favicon, manifest PWA, robots.txt, sitemap e 404 SPA
+├── src/
+│   ├── assets/              # Ícones locais otimizados (SVGs e WebP)
+│   ├── components/
+│   │   ├── domain/          # SectionCard, Countdown, GameIcon, Badges, ItemRow, Empty/Error
+│   │   └── ui/              # Primitivos shadcn/ui sobre @base-ui/react
+│   ├── hooks/               # useNow, usePreferences, useWeeklyActivities, useWatchlistNotifications
+│   ├── lib/
+│   │   ├── api/             # Client HTTP, schemas Zod, QueryClient e hook useWorldState
+│   │   ├── i18n.ts          # Traduções PT-BR e EN da interface
+│   │   ├── icons.ts         # Registro centralizado de ícones e CDN fallback
+│   │   └── utils.ts         # Helper cn (clsx + tailwind-merge)
+│   ├── routes/
+│   │   ├── __root.tsx       # Providers globais (QueryClient, Tooltip, Toaster, Tema)
+│   │   ├── index.tsx        # Dashboard responsivo principal
+│   │   └── -components/     # Seções do dashboard, SettingsSheet, MobileNav e Footer
+│   ├── static/data/         # Mapeamento de assets e lista de atividades semanais
+│   ├── stores/              # Stores Zustand persistidos (preferências versionadas e checklist)
+│   ├── types/               # Tipos compartilhados
+│   └── utils/               # Countdown, ordenação de fissuras e utilitários de domínio
+├── index.html
+├── vite.config.ts
+└── vitest.config.ts
+```
+
+---
+
+## Créditos e Aviso Legal
+
+- Dados em tempo real e CDN de imagens fornecidos pela comunidade **[WarframeStat.us](https://docs.warframestat.us/)**.
+- **Tenno Utils** é um projeto independente feito pela comunidade, sem afiliação, patrocínio ou endosso da **Digital Extremes Ltd.**
+- Warframe e todos os nomes, marcas e ativos relacionados pertencem à Digital Extremes Ltd.

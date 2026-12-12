@@ -1,130 +1,130 @@
-import { Coins } from "lucide-react";
-
+import { Bell, ShieldAlert } from "lucide-react";
 import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/components/ui/collapsible";
+  Countdown,
+  FactionBadge,
+  GameIcon,
+  ItemRow,
+  RewardList,
+  SectionCard,
+  SectionCountBadge,
+} from "@/components/domain";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Empty } from "@/components/ui/empty";
-import { SectionHeader } from "@/components/ui/section-header";
-import { Separator } from "@/components/ui/separator";
-import { Typography } from "@/components/ui/typograph";
-
+import { Skeleton } from "@/components/ui/skeleton";
+import type { Alert } from "@/lib/api/schemas";
+import { getUiCopy } from "@/lib/i18n";
+import {
+  resolveFactionIcon,
+  resolveMissionTypeIcon,
+} from "@/lib/icons";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
-import type { Alert } from "@/types/worldState.types";
-import { getFaction } from "@/utils/getFaction";
-import { getFactionIcon } from "@/utils/getFactionIcon";
 import { getNodeInfo } from "@/utils/getNodeInfo";
-import { getTimeRemaining } from "@/utils/getTimeRemaining";
+import type { BaseSectionProps } from "./section.types";
 
-interface Props {
+interface AlertsProps extends BaseSectionProps {
   data: Alert[];
 }
 
-function Alerts({ data }: Props) {
-  if (data.length === 0)
-    return (
-      <Empty
-        title="Alerts"
-        description="No active alerts found."
-        src={WARFRAME_ICONS.activities.alert}
-      />
-    );
-
+function AlertsSkeleton() {
   return (
-    <Collapsible className="space-y-4">
-      <CollapsibleTrigger className="flex w-full">
-        <SectionHeader title="Alerts" src={WARFRAME_ICONS.activities.alert} />
-      </CollapsibleTrigger>
-
-      <CollapsibleContent className="space-y-2">
-        {data.map(({ id, mission, reward, expiry }) => {
-          const { name, planet } = getNodeInfo(mission?.node);
-          const faction = getFaction(mission?.faction);
-          const icon = getFactionIcon(faction);
-          const missionReward = reward ?? mission?.reward;
-
-          return (
-            <Card key={id}>
-              <div className="flex items-start gap-2">
-                <div className="flex flex-1 items-center gap-2 min-w-0">
-                  <img
-                    className="size-10 object-contain"
-                    src={icon}
-                    alt={faction}
-                    width={40}
-                    height={40}
-                    loading="lazy"
-                    decoding="async"
-                  />
-
-                  <div>
-                    <Typography variant="h3">{name}</Typography>
-                    <Typography variant="p">
-                      {planet} · {faction}
-                    </Typography>
-                  </div>
-                </div>
-
-                <Typography variant="p">{getTimeRemaining(expiry)}</Typography>
-              </div>
-
-              <div className="flex gap-1">
-                {mission?.type && <Badge>{mission.type}</Badge>}
-
-                {mission?.minEnemyLevel != null && (
-                  <Badge>
-                    Level {mission.minEnemyLevel}
-                    {mission.maxEnemyLevel != null &&
-                      ` – ${mission.maxEnemyLevel}`}
-                  </Badge>
-                )}
-              </div>
-
-              {missionReward && (
-                <>
-                  <Separator />
-
-                  <div className="flex flex-col gap-2">
-                    <Typography variant="h5">Rewards</Typography>
-
-                    <div className="grid grid-cols-2 gap-1">
-                      {missionReward.items?.map((item) => (
-                        <Badge key={item} variant="highlight">
-                          {item}
-                        </Badge>
-                      ))}
-
-                      {missionReward.countedItems?.map(({ count, type }) => (
-                        <Badge key={type} variant="highlight">
-                          {count} {type}
-                        </Badge>
-                      ))}
-
-                      {missionReward.credits != null && (
-                        <Badge variant="highlight">
-                          <Coins /> {missionReward.credits.toLocaleString()}{" "}
-                          Credits
-                        </Badge>
-                      )}
-
-                      {missionReward.asString && (
-                        <Badge variant="highlight">
-                          {missionReward.asString}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
-            </Card>
-          );
-        })}
-      </CollapsibleContent>
-    </Collapsible>
+    <div className="space-y-2">
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <Skeleton className="h-24 w-full rounded-xl" />
+    </div>
   );
 }
 
-export { Alerts };
+export function Alerts({
+  data,
+  language,
+  compact,
+  ...sectionProps
+}: AlertsProps) {
+  const copy = getUiCopy(language);
+
+  return (
+    <SectionCard
+      id="section-alerts"
+      title={copy.sections.alerts}
+      icon={
+        <GameIcon
+          src={WARFRAME_ICONS.activities.alert}
+          alt={copy.sections.alerts}
+          size="sm"
+          tintClassName="bg-primary"
+          fallbackIcon={Bell}
+        />
+      }
+      badge={<SectionCountBadge count={data.length} />}
+      language={language}
+      compact={compact}
+      isEmpty={!sectionProps.isLoading && !sectionProps.isError && data.length === 0}
+      emptyIcon={<ShieldAlert className="size-5" aria-hidden="true" />}
+      emptyTitle={copy.empty.alertsTitle}
+      emptyDescription={copy.empty.alertsDesc}
+      skeleton={<AlertsSkeleton />}
+      {...sectionProps}
+    >
+      <div className="flex flex-col gap-2">
+        {data.map((alert) => {
+          const { name, planet } = getNodeInfo(
+            alert.mission?.node ?? alert.mission?.nodeKey,
+          );
+          const faction =
+            alert.mission?.faction ?? alert.mission?.factionKey ?? copy.unknown;
+          const factionKey = alert.mission?.factionKey ?? faction;
+          const missionType =
+            alert.mission?.type ??
+            alert.mission?.missionType ??
+            alert.mission?.typeKey;
+          const MissionIcon = resolveMissionTypeIcon(
+            alert.mission?.typeKey ?? alert.mission?.missionTypeKey ?? missionType,
+          );
+          const reward = alert.reward ?? alert.mission?.reward;
+
+          return (
+            <ItemRow
+              key={alert.id ?? `${name}-${alert.expiry}`}
+              compact={compact}
+              leading={
+                <GameIcon
+                  src={resolveFactionIcon(factionKey)}
+                  alt={faction}
+                  size="lg"
+                  tintClassName="bg-foreground"
+                />
+              }
+              title={name}
+              subtitle={planet}
+              meta={
+                <>
+                  {missionType && (
+                    <Badge variant="outline" className="gap-1">
+                      <MissionIcon className="size-3 text-primary" aria-hidden="true" />
+                      {missionType}
+                    </Badge>
+                  )}
+                  <FactionBadge faction={faction} factionKey={factionKey} />
+                  {alert.mission?.minEnemyLevel != null && (
+                    <Badge variant="secondary">
+                      {copy.level} {alert.mission.minEnemyLevel}
+                      {alert.mission.maxEnemyLevel != null &&
+                        `–${alert.mission.maxEnemyLevel}`}
+                    </Badge>
+                  )}
+                  <RewardList reward={reward} language={language} className="w-full pt-1" />
+                </>
+              }
+              trailing={
+                <Countdown
+                  target={alert.expiry}
+                  language={language}
+                  size="sm"
+                />
+              }
+            />
+          );
+        })}
+      </div>
+    </SectionCard>
+  );
+}
