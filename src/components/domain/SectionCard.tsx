@@ -1,4 +1,4 @@
-import { ChevronDown, History } from "lucide-react";
+import { ChevronDown, History, Pin } from "lucide-react";
 import type * as React from "react";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -20,6 +20,8 @@ export interface SectionCardProps {
   icon?: React.ReactNode;
   badge?: React.ReactNode;
   actions?: React.ReactNode;
+  pinned?: boolean;
+  onTogglePin?: () => void;
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -49,6 +51,8 @@ export function SectionCard({
   icon,
   badge,
   actions,
+  pinned = false,
+  onTogglePin,
   open,
   defaultOpen = true,
   onOpenChange,
@@ -145,8 +149,46 @@ export function SectionCard({
               />
             </CollapsibleTrigger>
 
-            {actions && (
-              <div className="flex shrink-0 items-center gap-1">{actions}</div>
+            {(actions || onTogglePin) && (
+              <div className="flex shrink-0 items-center gap-1">
+                {actions}
+                {onTogglePin && (
+                  <button
+                    type="button"
+                    onClick={onTogglePin}
+                    aria-pressed={pinned}
+                    aria-label={
+                      pinned
+                        ? language === "pt"
+                          ? `Desafixar ${title} do Modo Gameplay`
+                          : `Unpin ${title} from Gameplay Mode`
+                        : language === "pt"
+                          ? `Fixar ${title} no Modo Gameplay`
+                          : `Pin ${title} to Gameplay Mode`
+                    }
+                    title={
+                      pinned
+                        ? language === "pt"
+                          ? "Fixado no Modo Gameplay"
+                          : "Pinned to Gameplay Mode"
+                        : language === "pt"
+                          ? "Fixar no Modo Gameplay"
+                          : "Pin to Gameplay Mode"
+                    }
+                    className={cn(
+                      "inline-flex size-7 cursor-pointer items-center justify-center rounded-md transition-colors hover:bg-muted",
+                      pinned
+                        ? "text-gold"
+                        : "text-muted-foreground/70 hover:text-foreground",
+                    )}
+                  >
+                    <Pin
+                      className={cn("size-3.5", pinned && "fill-current")}
+                      aria-hidden="true"
+                    />
+                  </button>
+                )}
+              </div>
             )}
           </div>
 

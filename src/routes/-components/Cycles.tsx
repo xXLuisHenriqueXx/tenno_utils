@@ -1,10 +1,12 @@
 import { Compass, Flame, Moon, Snowflake, Sun, SunMoon } from "lucide-react";
 import {
   Countdown,
+  CycleProgressBar,
   GameIcon,
   SectionCard,
   StatusBadge,
 } from "@/components/domain";
+import type { OpenWorldCycleId } from "@/components/domain/CycleProgressBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import type {
   CambionCycle,
@@ -78,12 +80,21 @@ export function Cycles({
 }: CyclesProps) {
   const copy = getUiCopy(language);
 
-  const items = [
+  const items: Array<{
+    id: OpenWorldCycleId;
+    name: string;
+    subtitle: string;
+    state?: string;
+    activation?: string;
+    expiry?: string;
+    icon?: string;
+  }> = [
     {
       id: "cetus",
       name: "Cetus",
       subtitle: "Plains of Eidolon",
       state: cetus?.state,
+      activation: cetus?.activation,
       expiry: cetus?.expiry,
       icon: WARFRAME_ICONS.syndicates.ostron,
     },
@@ -92,6 +103,7 @@ export function Cycles({
       name: "Orb Vallis",
       subtitle: "Fortuna",
       state: vallis?.state,
+      activation: vallis?.activation,
       expiry: vallis?.expiry,
       icon: WARFRAME_ICONS.syndicates.solaris,
     },
@@ -100,6 +112,7 @@ export function Cycles({
       name: "Cambion Drift",
       subtitle: "Deimos",
       state: cambion?.state,
+      activation: cambion?.activation,
       expiry: cambion?.expiry,
       icon: WARFRAME_ICONS.syndicates.necraloid,
     },
@@ -108,6 +121,7 @@ export function Cycles({
       name: "Duviri",
       subtitle: "Spiral",
       state: duviri?.state,
+      activation: duviri?.activation,
       expiry: duviri?.expiry,
       icon: undefined,
     },
@@ -116,6 +130,7 @@ export function Cycles({
       name: "Zariman",
       subtitle: "Chrysalith",
       state: zariman?.state,
+      activation: zariman?.activation,
       expiry: zariman?.expiry,
       icon: WARFRAME_ICONS.syndicates.holdfasts,
     },
@@ -124,6 +139,7 @@ export function Cycles({
       name: language === "pt" ? "Terra" : "Earth",
       subtitle: "Forest",
       state: earth?.state,
+      activation: earth?.activation,
       expiry: earth?.expiry,
       icon: WARFRAME_ICONS.syndicates.earth,
     },
@@ -193,6 +209,14 @@ export function Cycles({
                   size="sm"
                 />
               </div>
+
+              <CycleProgressBar
+                cycleId={cycle.id}
+                state={cycle.state}
+                activation={cycle.activation}
+                expiry={cycle.expiry}
+                tone={visual.tone}
+              />
             </div>
           );
         })}

@@ -8,11 +8,15 @@ import {
   ChevronUp,
   Download,
   GripVertical,
+  Pin,
   Plus,
   RotateCcw,
   Settings2,
+  Sparkles,
   Star,
   Upload,
+  Volume2,
+  VolumeX,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -44,7 +48,15 @@ import {
   POLL_INTERVAL_OPTIONS,
   usePreferencesStore,
 } from "@/stores/preferences.store";
-import type { DensityMode, SectionId, ThemeMode } from "@/stores/preferences.store";
+import type {
+  DensityMode,
+  SectionId,
+  ThemeMode,
+  ThemePreset,
+} from "@/stores/preferences.store";
+import { FISSURE_MISSION_TYPES } from "@/utils/fissureFilters";
+import type { FissureDifficulty } from "@/utils/fissureFilters";
+import { playAlertChime } from "@/utils/soundAlert";
 
 const WATCHLIST_SUGGESTIONS = [
   "Orokin Catalyst",
@@ -56,6 +68,40 @@ const WATCHLIST_SUGGESTIONS = [
   "Detonite Injector",
   "Riven",
 ] as const;
+
+const THEME_PRESET_OPTIONS: Array<{
+  id: ThemePreset;
+  name: string;
+  descPt: string;
+  descEn: string;
+  swatchBg: string;
+  swatchAccent: string;
+}> = [
+  {
+    id: "vitruvian",
+    name: "Vitruvian",
+    descPt: "Preto profundo + dourado suave",
+    descEn: "Deep black + soft gold",
+    swatchBg: "#12100d",
+    swatchAccent: "#d4af37",
+  },
+  {
+    id: "stalker",
+    name: "Stalker",
+    descPt: "Carvão + vermelho escuro",
+    descEn: "Charcoal + deep crimson",
+    swatchBg: "#141010",
+    swatchAccent: "#c93b3b",
+  },
+  {
+    id: "corpus",
+    name: "Corpus",
+    descPt: "Azul-ardósia + ciano",
+    descEn: "Dark slate blue + cyan",
+    swatchBg: "#0f1520",
+    swatchAccent: "#38bdf8",
+  },
+];
 
 interface SettingsSheetProps {
   open: boolean;
@@ -248,6 +294,53 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                 </div>
               </div>
 
+              {/* Theme Preset (Warframe Palettes) */}
+              <div className="space-y-2">
+                <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  {isPt ? "Paleta Warframe" : "Warframe Theme Preset"}
+                </label>
+                <div className="grid grid-cols-1 gap-2">
+                  {THEME_PRESET_OPTIONS.map((preset) => {
+                    const active = prefs.themePreset === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        onClick={() => prefs.setThemePreset(preset.id)}
+                        aria-pressed={active}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                          active
+                            ? "border-primary bg-primary/12"
+                            : "border-border bg-surface-elevated/50 hover:bg-surface-elevated",
+                        )}
+                      >
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-foreground">
+                            {preset.name}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {isPt ? preset.descPt : preset.descEn}
+                          </p>
+                        </div>
+                        <span className="flex shrink-0 items-center gap-1">
+                          <span
+                            className="size-4 rounded-full border border-white/20"
+                            style={{ backgroundColor: preset.swatchBg }}
+                            aria-hidden="true"
+                          />
+                          <span
+                            className="size-4 rounded-full border border-white/20"
+                            style={{ backgroundColor: preset.swatchAccent }}
+                            aria-hidden="true"
+                          />
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Language */}
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -366,6 +459,7 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                   const isVisible = !prefs.hiddenSections.includes(sectionId);
                   const isCollapsed =
                     prefs.collapsedSections.includes(sectionId);
+                  const isPinned = prefs.pinnedSections.includes(sectionId);
                   const label = copy.sections[sectionId];
 
                   return (
@@ -407,6 +501,39 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                       </span>
 
                       <div className="flex shrink-0 items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon-sm"
+                          onClick={() => prefs.toggleSectionPinned(sectionId)}
+                          aria-pressed={isPinned}
+                          aria-label={
+                            isPinned
+                              ? isPt
+                                ? `Desafixar ${label} do Modo Gameplay`
+                                : `Unpin ${label} from Gameplay Mode`
+                              : isPt
+                                ? `Fixar ${label} no Modo Gameplay`
+                                : `Pin ${label} to Gameplay Mode`
+                          }
+                          title={
+                            isPinned
+                              ? isPt
+                                ? "Fixado no Modo Gameplay"
+                                : "Pinned to Gameplay Mode"
+                              : isPt
+                                ? "Fixar no Modo Gameplay"
+                                : "Pin to Gameplay Mode"
+                          }
+                        >
+                          <Pin
+                            className={cn(
+                              "size-3.5",
+                              isPinned
+                                ? "fill-current text-gold"
+                                : "text-muted-foreground",
+                            )}
+                          />
+                        </Button>
                         <Button
                           variant="ghost"
                           size="icon-sm"
@@ -537,6 +664,203 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                     );
                   })}
                 </div>
+              </div>
+
+              <Separator />
+
+              {/* Sound Chime Toggle + Test */}
+              <div className="flex items-start justify-between gap-3 rounded-xl border border-border bg-surface-elevated/60 p-3">
+                <div className="space-y-0.5">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                    {prefs.soundMuted ? (
+                      <VolumeX
+                        className="size-4 text-muted-foreground"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Volume2
+                        className="size-4 text-primary"
+                        aria-hidden="true"
+                      />
+                    )}
+                    {isPt ? "Som discreto de alertas" : "Subtle alert chime"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {isPt
+                      ? "Toca um bip suave via Web Audio API ao disparar regras."
+                      : "Plays a soft synthesized Web Audio chime when alerts fire."}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    className="mt-1.5"
+                    onClick={() => playAlertChime(false)}
+                  >
+                    {isPt ? "Testar som" : "Test chime"}
+                  </Button>
+                </div>
+                <Switch
+                  checked={!prefs.soundMuted}
+                  onCheckedChange={(checked) => prefs.setSoundMuted(!checked)}
+                  aria-label={
+                    isPt ? "Ativar som de alertas" : "Enable alert chime"
+                  }
+                />
+              </div>
+
+              {/* Cetus Night Lead-Time Rule */}
+              <div className="space-y-2 rounded-xl border border-border bg-surface-elevated/60 p-3">
+                <p className="text-sm font-medium text-foreground">
+                  {isPt ? "Aviso de Noite em Cetus" : "Cetus Night warning"}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {isPt
+                    ? "Notifica automaticamente antes de escurecer nas Planícies de Eidolon."
+                    : "Alerts you before Night begins in the Plains of Eidolon."}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {[0, 5, 10, 15].map((mins) => {
+                    const active =
+                      prefs.alertRules.cetusNightLeadMinutes === mins;
+                    return (
+                      <button
+                        key={mins}
+                        type="button"
+                        onClick={() => prefs.setCetusNightLeadMinutes(mins)}
+                        aria-pressed={active}
+                        className={cn(
+                          "cursor-pointer rounded-full border px-2.5 py-1 text-xs font-medium transition-colors",
+                          active
+                            ? "border-primary/50 bg-primary/15 text-primary"
+                            : "border-border bg-card/60 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {mins === 0
+                          ? isPt
+                            ? "Desligado"
+                            : "Off"
+                          : `${mins} min`}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Custom Void Fissure Alert Rule */}
+              <div className="space-y-2.5 rounded-xl border border-border bg-surface-elevated/60 p-3">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="space-y-0.5">
+                    <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                      <Sparkles className="size-4 text-void" aria-hidden="true" />
+                      {isPt
+                        ? "Alerta de Fissura do Void"
+                        : "Void Fissure alert rule"}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {isPt
+                        ? "Avisa quando abrir uma fissura com os critérios escolhidos."
+                        : "Alerts when a fissure matching your criteria opens."}
+                    </p>
+                  </div>
+                  <Switch
+                    checked={prefs.alertRules.fissureAlert.enabled}
+                    onCheckedChange={(enabled) =>
+                      prefs.updateFissureAlertRule({ enabled })
+                    }
+                    aria-label={
+                      isPt
+                        ? "Ativar alerta de fissura"
+                        : "Enable fissure alert rule"
+                    }
+                  />
+                </div>
+
+                {prefs.alertRules.fissureAlert.enabled && (
+                  <div className="space-y-2 border-t border-border/60 pt-2">
+                    <div className="flex flex-wrap gap-1.5">
+                      {(["all", "normal", "steelPath"] as FissureDifficulty[]).map(
+                        (diff) => {
+                          const active =
+                            prefs.alertRules.fissureAlert.difficulty === diff;
+                          const label =
+                            diff === "all"
+                              ? copy.fissures.all
+                              : diff === "normal"
+                                ? copy.fissures.normal
+                                : copy.fissures.steelPath;
+                          return (
+                            <button
+                              key={diff}
+                              type="button"
+                              onClick={() =>
+                                prefs.updateFissureAlertRule({
+                                  difficulty: diff,
+                                })
+                              }
+                              className={cn(
+                                "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                                active
+                                  ? "border-primary/50 bg-primary/15 text-primary"
+                                  : "border-border bg-card/60 text-muted-foreground",
+                              )}
+                            >
+                              {label}
+                            </button>
+                          );
+                        },
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          prefs.updateFissureAlertRule({
+                            omniaOnly: !prefs.alertRules.fissureAlert.omniaOnly,
+                          })
+                        }
+                        className={cn(
+                          "cursor-pointer rounded-full border px-2.5 py-0.5 text-xs font-medium",
+                          prefs.alertRules.fissureAlert.omniaOnly
+                            ? "border-void/55 bg-void/18 text-void"
+                            : "border-border bg-card/60 text-muted-foreground",
+                        )}
+                      >
+                        Omnia
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1">
+                      {FISSURE_MISSION_TYPES.slice(0, 6).map((mission) => {
+                        const selected =
+                          prefs.alertRules.fissureAlert.missionTypes.includes(
+                            mission,
+                          );
+                        return (
+                          <button
+                            key={mission}
+                            type="button"
+                            onClick={() => {
+                              const current =
+                                prefs.alertRules.fissureAlert.missionTypes;
+                              prefs.updateFissureAlertRule({
+                                missionTypes: selected
+                                  ? current.filter((m) => m !== mission)
+                                  : [...current, mission],
+                              });
+                            }}
+                            className={cn(
+                              "cursor-pointer rounded-md border px-2 py-0.5 text-[11px]",
+                              selected
+                                ? "border-primary/50 bg-primary/15 text-primary"
+                                : "border-border/70 bg-card/50 text-muted-foreground",
+                            )}
+                          >
+                            {mission}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <Separator />

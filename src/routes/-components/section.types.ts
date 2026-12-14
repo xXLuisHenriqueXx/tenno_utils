@@ -5,6 +5,8 @@ export interface BaseSectionProps {
   onOpenChange: (open: boolean) => void;
   compact: boolean;
   language: SupportedLanguage;
+  pinned?: boolean;
+  onTogglePin?: () => void;
   isLoading?: boolean;
   isError?: boolean;
   errorMessage?: string;

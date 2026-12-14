@@ -1,7 +1,11 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Countdown, GameIcon, SectionCard } from "@/components/domain";
+import { computeCycleRemainingPercent } from "@/components/domain/CycleProgressBar";
+import { DuviriCircuit } from "@/routes/-components/DuviriCircuit";
 import { Fissures } from "@/routes/-components/Fissures";
+import { Invasions } from "@/routes/-components/Invasions";
+import { SteelPath } from "@/routes/-components/SteelPath";
 import { usePreferencesStore } from "@/stores/preferences.store";
 
 describe("Domain components smoke tests", () => {
@@ -98,5 +102,135 @@ describe("Domain components smoke tests", () => {
     fireEvent.click(screen.getByRole("button", { name: "Axi" }));
     expect(screen.queryByText("Hepit")).not.toBeInTheDocument();
     expect(screen.getByText("Apollo")).toBeInTheDocument();
+  });
+
+  it("highlights valuable invasions at top and collapses common invasions by default", () => {
+    usePreferencesStore.getState().resetPreferences();
+
+    render(
+      <Invasions
+        open
+        onOpenChange={() => {}}
+        compact={false}
+        language="en"
+        data={[
+          {
+            id: "inv-val",
+            node: "Helene (Saturn)",
+            desc: "Grineer Offensive",
+            completion: 40,
+            completed: false,
+            vsInfestation: false,
+            rewardTypes: [],
+            attacker: {
+              faction: "Grineer",
+              reward: {
+                items: [],
+                countedItems: [{ count: 1, type: "Orokin Catalyst Blueprint" }],
+              },
+            },
+            defender: {
+              faction: "Corpus",
+              reward: {
+                items: [],
+                countedItems: [{ count: 3, type: "Fieldron" }],
+              },
+            },
+          },
+          {
+            id: "inv-com",
+            node: "Io (Jupiter)",
+            desc: "Corpus Siege",
+            completion: 65,
+            completed: false,
+            vsInfestation: false,
+            rewardTypes: [],
+            attacker: {
+              faction: "Corpus",
+              reward: {
+                items: [],
+                countedItems: [{ count: 3, type: "Fieldron" }],
+              },
+            },
+            defender: {
+              faction: "Grineer",
+              reward: {
+                items: [],
+                countedItems: [{ count: 3, type: "Detonite Injector" }],
+              },
+            },
+          },
+        ]}
+      />,
+    );
+
+    // Valuable invasion visible immediately with High Value badge
+    expect(screen.getByText("Helene")).toBeInTheDocument();
+    expect(screen.getByText("High Value")).toBeInTheDocument();
+
+    // Common invasion hidden by default behind toggle
+    expect(screen.queryByText("Io")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Show common invasions/i }));
+    expect(screen.getByText("Io")).toBeInTheDocument();
+  });
+
+  it("highlights Umbra Forma in SteelPath and renders Duviri Circuit rotations", () => {
+    const expiry = new Date(Date.now() + 3600_000).toISOString();
+
+    render(
+      <div>
+        <SteelPath
+          open
+          onOpenChange={() => {}}
+          compact={false}
+          language="en"
+          data={{
+            expiry,
+            currentReward: { name: "Umbra Forma Blueprint", cost: 150 },
+            evergreens: [],
+            rotation: [],
+          }}
+        />
+        <DuviriCircuit
+          open
+          onOpenChange={() => {}}
+          compact={false}
+          language="en"
+          data={{
+            state: "joy",
+            expiry,
+            choices: [
+              { category: "normal", choices: ["Excalibur", "Trinity", "Ember"] },
+              { category: "hard", choices: ["Torid", "Dual Toxocyst"] },
+            ],
+          }}
+        />
+      </div>,
+    );
+
+    expect(screen.getByText("Highlight: Umbra Forma!")).toBeInTheDocument();
+    expect(screen.getByText("Torid")).toBeInTheDocument();
+    expect(screen.getByText("Excalibur")).toBeInTheDocument();
+  });
+
+  it("computes open-world cycle remaining percentage accurately", () => {
+    const now = new Date("2026-12-14T12:00:00.000Z").getTime();
+    const pct = computeCycleRemainingPercent({
+      cycleId: "cetus",
+      state: "day",
+      activation: new Date(now - 25 * 60_000).toISOString(),
+      expiry: new Date(now + 75 * 60_000).toISOString(),
+      nowMs: now,
+    });
+    expect(pct).toBeCloseTo(75, 1);
+
+    // Fallback without activation (Cetus night = 50m, 25m remaining = 50%)
+    const fallbackPct = computeCycleRemainingPercent({
+      cycleId: "cetus",
+      state: "night",
+      expiry: new Date(now + 25 * 60_000).toISOString(),
+      nowMs: now,
+    });
+    expect(fallbackPct).toBeCloseTo(50, 1);
   });
 });

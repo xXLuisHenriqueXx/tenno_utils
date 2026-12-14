@@ -84,6 +84,8 @@
   --color-gold-foreground: var(--gold-foreground);
   --color-cyan: var(--cyan);
   --color-cyan-foreground: var(--cyan-foreground);
+  --color-void: var(--void);
+  --color-void-foreground: var(--void-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-danger: var(--danger);
@@ -99,62 +101,121 @@
   --animate-fade-in-up: fade-in-up 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-/* Default Dark Theme — Orokin Obsidian & Cyan/Gold */
+/* ============================================================================
+ * Default Low-Glare Dark Theme — Preset 1: VITRUVIAN (Deep Black + Soft Gold)
+ * Comfortable peripheral reading without harsh pure white text.
+ * ========================================================================== */
 :root,
-.dark {
+.dark,
+.dark[data-theme-preset="vitruvian"] {
   color-scheme: dark;
   --radius: 0.75rem;
 
-  --background: oklch(0.13 0.012 245);
-  --foreground: oklch(0.96 0.005 245);
-  --card: oklch(0.175 0.014 245);
-  --card-foreground: oklch(0.96 0.005 245);
-  --surface-elevated: oklch(0.21 0.016 245);
-  --popover: oklch(0.19 0.016 245);
-  --popover-foreground: oklch(0.96 0.005 245);
+  --background: oklch(0.115 0.008 75);
+  --foreground: oklch(0.88 0.008 82);
+  --card: oklch(0.155 0.01 75);
+  --card-foreground: oklch(0.88 0.008 82);
+  --surface-elevated: oklch(0.19 0.012 76);
+  --popover: oklch(0.17 0.011 75);
+  --popover-foreground: oklch(0.89 0.008 82);
 
-  --primary: oklch(0.74 0.125 208);
-  --primary-foreground: oklch(0.14 0.02 220);
-  --secondary: oklch(0.235 0.016 245);
-  --secondary-foreground: oklch(0.94 0.006 245);
-  --muted: oklch(0.22 0.014 245);
-  --muted-foreground: oklch(0.71 0.012 245);
-  --accent: oklch(0.25 0.02 230);
-  --accent-foreground: oklch(0.96 0.005 245);
+  --primary: oklch(0.77 0.11 84);
+  --primary-foreground: oklch(0.15 0.02 75);
+  --secondary: oklch(0.215 0.012 75);
+  --secondary-foreground: oklch(0.86 0.008 82);
+  --muted: oklch(0.2 0.01 75);
+  --muted-foreground: oklch(0.66 0.012 80);
+  --accent: oklch(0.24 0.022 82);
+  --accent-foreground: oklch(0.9 0.01 82);
 
-  --destructive: oklch(0.66 0.19 22);
-  --destructive-foreground: oklch(0.98 0.005 20);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 14%);
-  --ring: oklch(0.74 0.125 208);
+  --destructive: oklch(0.64 0.18 22);
+  --destructive-foreground: oklch(0.95 0.006 20);
+  --border: oklch(0.92 0.02 82 / 10%);
+  --input: oklch(0.92 0.02 82 / 14%);
+  --ring: oklch(0.77 0.11 84);
 
-  --gold: oklch(0.81 0.135 84);
-  --gold-foreground: oklch(0.18 0.03 80);
-  --cyan: oklch(0.76 0.125 205);
+  /* Semantic tokens: Gold (Steel Path/Orokin), Void Purple (Fissures), Cyan/Amber (Cycles) */
+  --gold: oklch(0.79 0.125 84);
+  --gold-foreground: oklch(0.16 0.025 80);
+  --cyan: oklch(0.73 0.115 205);
   --cyan-foreground: oklch(0.14 0.02 220);
-  --success: oklch(0.72 0.14 152);
-  --warning: oklch(0.81 0.145 80);
-  --danger: oklch(0.68 0.19 24);
+  --void: oklch(0.72 0.145 298);
+  --void-foreground: oklch(0.15 0.03 295);
+  --success: oklch(0.7 0.13 152);
+  --warning: oklch(0.78 0.135 78);
+  --danger: oklch(0.66 0.18 24);
+}
+
+/* ============================================================================
+ * Preset 2: STALKER (Charcoal + Deep Crimson)
+ * ========================================================================== */
+.dark[data-theme-preset="stalker"] {
+  --background: oklch(0.12 0.008 18);
+  --foreground: oklch(0.87 0.008 20);
+  --card: oklch(0.16 0.011 18);
+  --card-foreground: oklch(0.87 0.008 20);
+  --surface-elevated: oklch(0.195 0.014 18);
+  --popover: oklch(0.175 0.012 18);
+  --popover-foreground: oklch(0.88 0.008 20);
+
+  --primary: oklch(0.62 0.19 22);
+  --primary-foreground: oklch(0.95 0.008 20);
+  --secondary: oklch(0.22 0.014 18);
+  --secondary-foreground: oklch(0.86 0.008 20);
+  --muted: oklch(0.205 0.012 18);
+  --muted-foreground: oklch(0.66 0.012 20);
+  --accent: oklch(0.25 0.035 20);
+  --accent-foreground: oklch(0.9 0.01 20);
+
+  --border: oklch(0.9 0.02 20 / 10%);
+  --input: oklch(0.9 0.02 20 / 15%);
+  --ring: oklch(0.62 0.19 22);
+}
+
+/* ============================================================================
+ * Preset 3: CORPUS (Dark Slate Blue + Crisp Cyan)
+ * ========================================================================== */
+.dark[data-theme-preset="corpus"] {
+  --background: oklch(0.125 0.016 242);
+  --foreground: oklch(0.88 0.008 235);
+  --card: oklch(0.165 0.018 242);
+  --card-foreground: oklch(0.88 0.008 235);
+  --surface-elevated: oklch(0.205 0.02 242);
+  --popover: oklch(0.18 0.019 242);
+  --popover-foreground: oklch(0.89 0.008 235);
+
+  --primary: oklch(0.74 0.125 205);
+  --primary-foreground: oklch(0.14 0.02 220);
+  --secondary: oklch(0.225 0.018 242);
+  --secondary-foreground: oklch(0.87 0.008 235);
+  --muted: oklch(0.21 0.016 242);
+  --muted-foreground: oklch(0.68 0.014 238);
+  --accent: oklch(0.245 0.026 225);
+  --accent-foreground: oklch(0.9 0.008 230);
+
+  --border: oklch(0.92 0.02 230 / 10%);
+  --input: oklch(0.92 0.02 230 / 15%);
+  --ring: oklch(0.74 0.125 205);
 }
 
 /* Light Theme — Orokin Alabaster & Deep Teal/Bronze */
 .light {
   color-scheme: light;
-  --background: oklch(0.965 0.006 90);
-  --foreground: oklch(0.18 0.015 245);
-  --card: oklch(0.995 0.003 90);
-  --card-foreground: oklch(0.18 0.015 245);
-  --surface-elevated: oklch(0.95 0.007 240);
-  --popover: oklch(0.995 0.003 90);
-  --popover-foreground: oklch(0.18 0.015 245);
+  --background: oklch(0.96 0.006 90);
+  --foreground: oklch(0.2 0.015 245);
+  --card: oklch(0.99 0.003 90);
+  --card-foreground: oklch(0.2 0.015 245);
+  --surface-elevated: oklch(0.945 0.007 240);
+  --popover: oklch(0.99 0.003 90);
+  --popover-foreground: oklch(0.2 0.015 245);
 
   --primary: oklch(0.47 0.11 215);
   --primary-foreground: oklch(0.99 0.004 215);
-  --secondary: oklch(0.93 0.009 240);
+  --secondary: oklch(0.925 0.009 240);
   --secondary-foreground: oklch(0.22 0.015 245);
-  --muted: oklch(0.935 0.007 240);
+  --muted: oklch(0.93 0.007 240);
   --muted-foreground: oklch(0.45 0.015 245);
-  --accent: oklch(0.91 0.02 215);
+  --accent: oklch(0.905 0.02 215);
   --accent-foreground: oklch(0.2 0.02 220);
 
   --destructive: oklch(0.55 0.2 24);
@@ -163,13 +224,30 @@
   --input: oklch(0.2 0.015 245 / 16%);
   --ring: oklch(0.47 0.11 215);
 
-  --gold: oklch(0.62 0.13 78);
+  --gold: oklch(0.6 0.13 78);
   --gold-foreground: oklch(0.99 0.005 80);
   --cyan: oklch(0.47 0.11 215);
   --cyan-foreground: oklch(0.99 0.005 215);
+  --void: oklch(0.5 0.17 295);
+  --void-foreground: oklch(0.99 0.005 295);
   --success: oklch(0.5 0.13 152);
   --warning: oklch(0.6 0.14 75);
   --danger: oklch(0.55 0.2 24);
+}
+
+.light[data-theme-preset="vitruvian"] {
+  --primary: oklch(0.52 0.12 78);
+  --ring: oklch(0.52 0.12 78);
+}
+
+.light[data-theme-preset="stalker"] {
+  --primary: oklch(0.5 0.19 22);
+  --ring: oklch(0.5 0.19 22);
+}
+
+.light[data-theme-preset="corpus"] {
+  --primary: oklch(0.47 0.11 215);
+  --ring: oklch(0.47 0.11 215);
 }
 
 @layer base {
@@ -194,17 +272,17 @@
   background-image:
     radial-gradient(
       900px 420px at 12% -8%,
-      color-mix(in oklch, var(--primary) 12%, transparent),
+      color-mix(in oklch, var(--primary) 10%, transparent),
       transparent 65%
     ),
     radial-gradient(
       760px 380px at 88% -12%,
-      color-mix(in oklch, var(--gold) 10%, transparent),
+      color-mix(in oklch, var(--gold) 8%, transparent),
       transparent 60%
     );
 }
 
 .glass-surface {
-  background-color: color-mix(in oklch, var(--card) 86%, transparent);
+  background-color: color-mix(in oklch, var(--card) 88%, transparent);
   backdrop-filter: blur(12px);
 }

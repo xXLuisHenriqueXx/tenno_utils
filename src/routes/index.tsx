@@ -1,7 +1,8 @@
-import { Suspense, lazy, useState } from "react";
+import { Suspense, lazy, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  Gamepad2,
   Globe,
   Maximize2,
   Minimize2,
@@ -9,6 +10,8 @@ import {
   RefreshCw,
   Settings2,
   Sun,
+  Volume2,
+  VolumeX,
   WifiOff,
 } from "lucide-react";
 
@@ -16,6 +19,7 @@ import { Alerts } from "./-components/Alerts";
 import { Arbitration } from "./-components/Arbitration";
 import { ArchonHunts } from "./-components/ArchonHunts";
 import { Cycles } from "./-components/Cycles";
+import { DuviriCircuit } from "./-components/DuviriCircuit";
 import { Events } from "./-components/Events";
 import { Fissures } from "./-components/Fissures";
 import { Footer } from "./-components/Footer";
@@ -27,17 +31,19 @@ import { VoidTrader } from "./-components/VoidTrader";
 import { WatchlistPopover } from "./-components/WatchlistPopover";
 import type { BaseSectionProps } from "./-components/section.types";
 
+import { ResetTimers, SyncStatusIndicator } from "@/components/domain";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useNow } from "@/hooks/useNow";
 import { usePreferences } from "@/hooks/usePreferences";
-import { useWatchlistNotifications } from "@/hooks/useWatchlistNotifications";
+import {
+  WorldAlertRulesObserver,
+  useWatchlistNotifications,
+} from "@/hooks/useWatchlistNotifications";
 import { useWorldState } from "@/lib/api";
 import { getUiCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
 import type { SectionId } from "@/stores/preferences.store";
-import { formatRelativeAge } from "@/utils/countdown";
 
 const LazyArchimedeas = lazy(() =>
   import("./-components/Archimedeas").then((m) => ({ default: m.Archimedeas })),
@@ -56,7 +62,16 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-function getSectionSpanClass(id: SectionId): string {
+function getSectionSpanClass(id: SectionId, gameplayMode: boolean): string {
+  if (gameplayMode) {
+    switch (id) {
+      case "cycles":
+      case "fissures":
+        return "md:col-span-2";
+      default:
+        return "";
+    }
+  }
   switch (id) {
     case "cycles":
     case "fissures":
@@ -73,7 +88,6 @@ function getSectionSpanClass(id: SectionId): string {
 function Home() {
   const prefs = usePreferences();
   const copy = getUiCopy(prefs.language);
-  const now = useNow();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const {
@@ -84,6 +98,7 @@ function Home() {
     isError,
     isStale,
     isOffline,
+    hasCachedData,
     dataUpdatedAt,
     refetch,
   } = useWorldState({
@@ -96,24 +111,65 @@ function Home() {
     prefs.favorites,
     prefs.notificationsEnabled,
     prefs.language,
+    prefs.soundMuted,
   );
 
-  const compact = prefs.density === "compact";
-  const relativeAge = formatRelativeAge(dataUpdatedAt, now, prefs.language);
-  const staleNotice =
-    isStale && worldState ? `${copy.staleBanner} (${relativeAge})` : undefined;
+  const toggleGameplayMode = prefs.toggleGameplayMode;
 
-  const visibleSections = prefs.sectionOrder.filter(
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key.toLowerCase() !== "g") return;
+
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === "INPUT" ||
+          target.tagName === "TEXTAREA" ||
+          target.tagName === "SELECT" ||
+          target.isContentEditable)
+      ) {
+        return;
+      }
+
+      event.preventDefault();
+      toggleGameplayMode();
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [toggleGameplayMode]);
+
+  const gameplayMode = prefs.gameplayMode;
+  const compact = gameplayMode || prefs.density === "compact";
+  const staleNotice =
+    (isStale || isError || isOffline) && worldState
+      ? copy.staleBanner
+      : undefined;
+
+  const allVisibleSections = prefs.sectionOrder.filter(
     (id) => !prefs.hiddenSections.includes(id),
   );
+  const pinnedVisibleSections = allVisibleSections.filter((id) =>
+    prefs.pinnedSections.includes(id),
+  );
+  const visibleSections =
+    gameplayMode && pinnedVisibleSections.length > 0
+      ? pinnedVisibleSections
+      : allVisibleSections;
 
   const renderSection = (id: SectionId) => {
-    const isCollapsed = prefs.collapsedSections.includes(id);
+    const isCollapsed = gameplayMode
+      ? false
+      : prefs.collapsedSections.includes(id);
+    const isPinned = prefs.pinnedSections.includes(id);
     const shared: BaseSectionProps = {
       open: !isCollapsed,
       onOpenChange: (nextOpen) => prefs.setSectionCollapsed(id, !nextOpen),
       compact,
       language: prefs.language,
+      pinned: isPinned,
+      onTogglePin: () => prefs.toggleSectionPinned(id),
       isLoading: isLoading && !worldState,
       isError: isError && !worldState,
       errorMessage: error?.message,
@@ -158,6 +214,10 @@ function Home() {
         );
       case "steelPath":
         return <SteelPath {...shared} data={worldState?.steelPath ?? null} />;
+      case "duviriCircuit":
+        return (
+          <DuviriCircuit {...shared} data={worldState?.duviriCycle ?? null} />
+        );
       case "archimedeas":
         return (
           <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
@@ -185,6 +245,8 @@ function Home() {
               }
               compact={compact}
               language={prefs.language}
+              pinned={isPinned}
+              onTogglePin={() => prefs.toggleSectionPinned(id)}
             />
           </Suspense>
         );
@@ -193,144 +255,217 @@ function Home() {
 
   return (
     <div id="top" className="warframe-backdrop min-h-dvh">
-      {/* Sticky Topbar */}
+      {/* Sticky Topbar (ultra-lean in Gameplay Mode) */}
       <header className="glass-surface sticky top-0 z-30 border-b border-border/80">
         <div
           className={cn(
             "mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-3 py-2.5 sm:px-6",
-            compact && "py-2",
+            compact && "py-1.5",
+            gameplayMode && "max-w-none px-3 py-1.5",
           )}
         >
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/15">
-              <img
-                src={WARFRAME_ICONS.factions.Tenno}
-                alt="Tenno Utils"
-                width={20}
-                height={20}
-                className="size-5 object-contain"
-              />
-            </span>
+            {!gameplayMode && (
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/30 bg-primary/15">
+                <img
+                  src={WARFRAME_ICONS.factions.Tenno}
+                  alt="Tenno Utils"
+                  width={20}
+                  height={20}
+                  className="size-5 object-contain"
+                />
+              </span>
+            )}
             <div className="min-w-0">
-              <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
-                {copy.appName}
-              </h1>
-              <p
-                aria-live="polite"
-                className="truncate text-[11px] text-muted-foreground sm:text-xs"
-              >
-                {relativeAge}
-                {isFetching && worldState ? ` · ${copy.refreshing}` : ""}
-              </p>
+              {!gameplayMode && (
+                <h1 className="truncate text-base font-bold tracking-tight text-foreground sm:text-lg">
+                  {copy.appName}
+                </h1>
+              )}
+              <SyncStatusIndicator
+                dataUpdatedAt={dataUpdatedAt}
+                isFetching={isFetching}
+                isError={isError}
+                isOffline={isOffline}
+                hasCachedData={hasCachedData}
+                language={prefs.language}
+              />
             </div>
           </div>
 
+          <ResetTimers
+            language={prefs.language}
+            compact={compact}
+            className={cn(gameplayMode ? "flex" : "hidden lg:flex")}
+          />
+
           <div className="flex shrink-0 items-center gap-1.5">
+            <Button
+              variant={gameplayMode ? "gold" : "outline"}
+              size="sm"
+              onClick={prefs.toggleGameplayMode}
+              aria-pressed={gameplayMode}
+              title={`${gameplayMode ? copy.exitGameplayMode : copy.gameplayMode} (G)`}
+              className="min-h-[34px]"
+            >
+              <Gamepad2 className="size-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">
+                {gameplayMode ? copy.exitGameplayMode : copy.gameplayMode}
+              </span>
+              <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] opacity-75 lg:inline">
+                G
+              </kbd>
+            </Button>
+
             <Button
               variant="outline"
               size="sm"
               onClick={() => void refetch()}
               disabled={isFetching}
               aria-label={copy.refresh}
-              className="min-h-[36px]"
+              className="min-h-[34px]"
             >
               <RefreshCw
                 className={cn("size-3.5", isFetching && "animate-spin")}
                 aria-hidden="true"
               />
-              <span className="hidden sm:inline">{copy.refresh}</span>
-            </Button>
-
-            <WatchlistPopover
-              matches={watchlistMatches}
-              favoritesCount={prefs.favorites.length}
-              language={prefs.language}
-              onOpenSettings={() => setSettingsOpen(true)}
-            />
-
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() =>
-                prefs.setLanguage(prefs.language === "pt" ? "en" : "pt")
-              }
-              aria-label={
-                prefs.language === "pt"
-                  ? "Mudar idioma para inglês"
-                  : "Switch language to Portuguese"
-              }
-              title={prefs.language === "pt" ? "PT → EN" : "EN → PT"}
-              className="hidden sm:inline-flex"
-            >
-              <Globe className="size-4" aria-hidden="true" />
-            </Button>
-
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() =>
-                prefs.setDensity(compact ? "comfortable" : "compact")
-              }
-              aria-label={
-                compact
-                  ? prefs.language === "pt"
-                    ? "Modo confortável"
-                    : "Comfortable mode"
-                  : prefs.language === "pt"
-                    ? "Modo compacto"
-                    : "Compact mode"
-              }
-              title={
-                compact
-                  ? prefs.language === "pt"
-                    ? "Modo confortável"
-                    : "Comfortable mode"
-                  : prefs.language === "pt"
-                    ? "Modo compacto"
-                    : "Compact mode"
-              }
-              className="hidden md:inline-flex"
-            >
-              {compact ? (
-                <Maximize2 className="size-4" aria-hidden="true" />
-              ) : (
-                <Minimize2 className="size-4" aria-hidden="true" />
+              {!gameplayMode && (
+                <span className="hidden sm:inline">{copy.refresh}</span>
               )}
             </Button>
 
-            <Button
-              variant="outline"
-              size="icon"
-              onClick={() =>
-                prefs.setTheme(prefs.theme === "dark" ? "light" : "dark")
-              }
-              aria-label={
-                prefs.theme === "dark"
-                  ? prefs.language === "pt"
-                    ? "Ativar tema claro"
-                    : "Switch to light theme"
-                  : prefs.language === "pt"
-                    ? "Ativar tema escuro"
-                    : "Switch to dark theme"
-              }
-              className="hidden sm:inline-flex"
-            >
-              {prefs.theme === "dark" ? (
-                <Sun className="size-4" aria-hidden="true" />
-              ) : (
-                <Moon className="size-4" aria-hidden="true" />
-              )}
-            </Button>
+            {!gameplayMode && (
+              <>
+                <WatchlistPopover
+                  matches={watchlistMatches}
+                  favoritesCount={prefs.favorites.length}
+                  language={prefs.language}
+                  onOpenSettings={() => setSettingsOpen(true)}
+                />
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={prefs.toggleSoundMuted}
+                  aria-label={
+                    prefs.soundMuted
+                      ? prefs.language === "pt"
+                        ? "Ativar som de alertas"
+                        : "Unmute alert sounds"
+                      : prefs.language === "pt"
+                        ? "Silenciar som de alertas"
+                        : "Mute alert sounds"
+                  }
+                  title={
+                    prefs.soundMuted
+                      ? prefs.language === "pt"
+                        ? "Alertas silenciados"
+                        : "Alerts muted"
+                      : prefs.language === "pt"
+                        ? "Som de alertas ativo"
+                        : "Alert sound on"
+                  }
+                >
+                  {prefs.soundMuted ? (
+                    <VolumeX
+                      className="size-4 text-muted-foreground"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <Volume2
+                      className="size-4 text-primary"
+                      aria-hidden="true"
+                    />
+                  )}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() =>
+                    prefs.setLanguage(prefs.language === "pt" ? "en" : "pt")
+                  }
+                  aria-label={
+                    prefs.language === "pt"
+                      ? "Mudar idioma para inglês"
+                      : "Switch language to Portuguese"
+                  }
+                  title={prefs.language === "pt" ? "PT → EN" : "EN → PT"}
+                  className="hidden sm:inline-flex"
+                >
+                  <Globe className="size-4" aria-hidden="true" />
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() =>
+                    prefs.setDensity(compact ? "comfortable" : "compact")
+                  }
+                  aria-label={
+                    compact
+                      ? prefs.language === "pt"
+                        ? "Modo confortável"
+                        : "Comfortable mode"
+                      : prefs.language === "pt"
+                        ? "Modo compacto"
+                        : "Compact mode"
+                  }
+                  title={
+                    compact
+                      ? prefs.language === "pt"
+                        ? "Modo confortável"
+                        : "Comfortable mode"
+                      : prefs.language === "pt"
+                        ? "Modo compacto"
+                        : "Compact mode"
+                  }
+                  className="hidden md:inline-flex"
+                >
+                  {compact ? (
+                    <Maximize2 className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Minimize2 className="size-4" aria-hidden="true" />
+                  )}
+                </Button>
+
+                <Button
+                  variant="outline"
+                  size="icon"
+                  onClick={() =>
+                    prefs.setTheme(prefs.theme === "dark" ? "light" : "dark")
+                  }
+                  aria-label={
+                    prefs.theme === "dark"
+                      ? prefs.language === "pt"
+                        ? "Ativar tema claro"
+                        : "Switch to light theme"
+                      : prefs.language === "pt"
+                        ? "Ativar tema escuro"
+                        : "Switch to dark theme"
+                  }
+                  className="hidden sm:inline-flex"
+                >
+                  {prefs.theme === "dark" ? (
+                    <Sun className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Moon className="size-4" aria-hidden="true" />
+                  )}
+                </Button>
+              </>
+            )}
 
             <Button
               variant="default"
               size="sm"
               onClick={() => setSettingsOpen(true)}
               aria-label={copy.settings}
-              className="min-h-[36px]"
+              className="min-h-[34px]"
             >
               <Settings2 className="size-4" aria-hidden="true" />
-              <span className="hidden md:inline">{copy.settings}</span>
+              {!gameplayMode && (
+                <span className="hidden md:inline">{copy.settings}</span>
+              )}
             </Button>
           </div>
         </div>
@@ -341,8 +476,18 @@ function Home() {
         className={cn(
           "mx-auto flex w-full max-w-[1680px] flex-col gap-4 px-3 pt-4 sm:px-6 sm:pt-6",
           compact && "gap-3",
+          gameplayMode && "max-w-none gap-2.5 px-3 py-2.5",
         )}
       >
+        {/* Compact UTC Reset Timers on smaller viewports */}
+        {!gameplayMode && (
+          <ResetTimers
+            language={prefs.language}
+            compact={compact}
+            className="lg:hidden"
+          />
+        )}
+
         {/* Global Status Banners */}
         {isOffline && (
           <div
@@ -362,8 +507,7 @@ function Home() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
               <span>
-                {error?.message ?? copy.errorFallback} · {copy.staleBanner} (
-                {relativeAge})
+                {error?.message ?? copy.errorFallback} · {copy.staleBanner}
               </span>
             </div>
             <Button
@@ -382,12 +526,16 @@ function Home() {
           className={cn(
             "grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3",
             compact && "gap-3",
+            gameplayMode && "gap-2.5 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4",
           )}
         >
           {visibleSections.map((sectionId) => (
             <div
               key={sectionId}
-              className={cn("min-w-0", getSectionSpanClass(sectionId))}
+              className={cn(
+                "min-w-0",
+                getSectionSpanClass(sectionId, gameplayMode),
+              )}
             >
               {renderSection(sectionId)}
             </div>
@@ -409,8 +557,16 @@ function Home() {
         )}
       </main>
 
-      <Footer language={prefs.language} />
-      <MobileNav language={prefs.language} />
+      <WorldAlertRulesObserver
+        worldState={worldState}
+        alertRules={prefs.alertRules}
+        notificationsEnabled={prefs.notificationsEnabled}
+        soundMuted={prefs.soundMuted}
+        language={prefs.language}
+      />
+
+      {!gameplayMode && <Footer language={prefs.language} />}
+      {!gameplayMode && <MobileNav language={prefs.language} />}
 
       {settingsOpen && (
         <Suspense fallback={null}>
