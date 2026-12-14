@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { FilterX, Sparkles, Swords } from "lucide-react";
+import { FilterX, Sparkles, Swords, Zap } from "lucide-react";
 import {
   Countdown,
   FactionBadge,
@@ -23,9 +23,13 @@ import {
 import { cn } from "@/lib/utils";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
 import { usePreferencesStore } from "@/stores/preferences.store";
-import type { FissureTab } from "@/stores/preferences.store";
+import {
+  FISSURE_MISSION_TYPES,
+  filterAndSortFissures,
+  isOmniaFissure,
+} from "@/utils/fissureFilters";
+import type { FissureDifficulty } from "@/utils/fissureFilters";
 import { getNodeInfo } from "@/utils/getNodeInfo";
-import { sortFissures } from "@/utils/sortFissures";
 import type { BaseSectionProps } from "./section.types";
 
 const RELIC_TIERS = ["Lith", "Meso", "Neo", "Axi", "Requiem", "Omnia"] as const;
@@ -54,43 +58,62 @@ export function Fissures({
   ...sectionProps
 }: FissuresProps) {
   const copy = getUiCopy(language);
-  const tab = usePreferencesStore((s) => s.fissureFilters.tab);
-  const selectedTiers = usePreferencesStore((s) => s.fissureFilters.tiers);
-  const setFissureTab = usePreferencesStore((s) => s.setFissureTab);
+  const filters = usePreferencesStore((s) => s.fissureFilters);
+  const setFissureDifficulty = usePreferencesStore(
+    (s) => s.setFissureDifficulty,
+  );
+  const toggleFissureStorms = usePreferencesStore((s) => s.toggleFissureStorms);
   const toggleFissureTier = usePreferencesStore((s) => s.toggleFissureTier);
+  const toggleFissureMissionType = usePreferencesStore(
+    (s) => s.toggleFissureMissionType,
+  );
+  const toggleFissureFastFarm = usePreferencesStore(
+    (s) => s.toggleFissureFastFarm,
+  );
+  const toggleFissureOmniaOnly = usePreferencesStore(
+    (s) => s.toggleFissureOmniaOnly,
+  );
   const resetFissureFilters = usePreferencesStore((s) => s.resetFissureFilters);
 
-  const grouped = useMemo(() => {
-    const normal: Fissure[] = [];
-    const steelPath: Fissure[] = [];
-    const voidStorm: Fissure[] = [];
+  const counts = useMemo(() => {
+    let normal = 0;
+    let steelPath = 0;
+    let storms = 0;
+    let omnia = 0;
 
     for (const fissure of data) {
+      if (fissure.expired) continue;
+      if (isOmniaFissure(fissure)) omnia += 1;
       if (fissure.isStorm) {
-        voidStorm.push(fissure);
+        storms += 1;
       } else if (fissure.isHard) {
-        steelPath.push(fissure);
+        steelPath += 1;
       } else {
-        normal.push(fissure);
+        normal += 1;
       }
     }
 
     return {
-      normal: sortFissures(normal),
-      steelPath: sortFissures(steelPath),
-      voidStorm: sortFissures(voidStorm),
+      all: normal + steelPath + (filters.includeStorms ? storms : 0),
+      normal,
+      steelPath,
+      storms,
+      omnia,
     };
-  }, [data]);
+  }, [data, filters.includeStorms]);
 
-  const activeList = grouped[tab];
+  const filteredList = useMemo(
+    () => filterAndSortFissures(data, filters),
+    [data, filters],
+  );
 
-  const filteredList = useMemo(() => {
-    if (selectedTiers.length === 0) return activeList;
-    const lowered = new Set(selectedTiers.map((t) => t.toLowerCase()));
-    return activeList.filter((f) =>
-      f.tier ? lowered.has(f.tier.toLowerCase()) : false,
-    );
-  }, [activeList, selectedTiers]);
+  const hasActiveFilters =
+    filters.difficulty !== "all" ||
+    filters.includeStorms ||
+    filters.tiers.length > 0 ||
+    filters.missionTypes.length > 0 ||
+    filters.fastFarmOnly ||
+    filters.omniaOnly;
 
   return (
     <SectionCard
@@ -101,58 +124,120 @@ export function Fissures({
           src={WARFRAME_ICONS.activities.fissure}
           alt={copy.sections.fissures}
           size="sm"
-          tintClassName="bg-primary"
+          tintClassName="bg-void"
           fallbackIcon={Sparkles}
         />
       }
       badge={<SectionCountBadge count={filteredList.length} />}
       language={language}
       compact={compact}
-      isEmpty={!sectionProps.isLoading && !sectionProps.isError && data.length === 0}
+      isEmpty={
+        !sectionProps.isLoading && !sectionProps.isError && data.length === 0
+      }
       emptyTitle={copy.fissures.emptyTitle}
       emptyDescription={copy.fissures.emptyDescription}
       skeleton={<FissuresSkeleton />}
       {...sectionProps}
     >
-      <Tabs
-        value={tab}
-        onValueChange={(value) => setFissureTab(value as FissureTab)}
-      >
-        <TabsList>
-          <TabsTrigger value="normal">
-            <span>{copy.fissures.normal}</span>
-            <span className="text-[11px] opacity-70 tabular-nums">
-              {grouped.normal.length}
+      {/* Difficulty Tabs + Quick Toggles (Omnia, Fast Farm, Void Storm) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs
+          value={filters.difficulty}
+          onValueChange={(value) =>
+            setFissureDifficulty(value as FissureDifficulty)
+          }
+        >
+          <TabsList>
+            <TabsTrigger value="all">
+              <span>{copy.fissures.all}</span>
+              <span className="text-[11px] opacity-70 tabular-nums">
+                {counts.all}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="normal">
+              <span>{copy.fissures.normal}</span>
+              <span className="text-[11px] opacity-70 tabular-nums">
+                {counts.normal}
+              </span>
+            </TabsTrigger>
+            <TabsTrigger value="steelPath">
+              <GameIcon
+                src={WARFRAME_ICONS.activities.steelPath}
+                alt="Steel Path"
+                size="xs"
+                tintClassName="bg-current"
+                fallbackIcon={Swords}
+              />
+              <span>{copy.fissures.steelPath}</span>
+              <span className="text-[11px] opacity-70 tabular-nums">
+                {counts.steelPath}
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </Tabs>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Fast Farm preset toggle */}
+          <button
+            type="button"
+            onClick={toggleFissureFastFarm}
+            aria-pressed={filters.fastFarmOnly}
+            className={cn(
+              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              filters.fastFarmOnly
+                ? "border-gold/50 bg-gold/18 text-gold"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Zap className="size-3" aria-hidden="true" />
+            <span>{copy.fissures.fastFarm}</span>
+          </button>
+
+          {/* Dedicated Omnia Fissures toggle */}
+          <button
+            type="button"
+            onClick={toggleFissureOmniaOnly}
+            aria-pressed={filters.omniaOnly}
+            className={cn(
+              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              filters.omniaOnly
+                ? "border-void/55 bg-void/18 text-void"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
+            <Sparkles className="size-3" aria-hidden="true" />
+            <span>{copy.fissures.omniaOnly}</span>
+            <span className="text-[10px] opacity-75 tabular-nums">
+              {counts.omnia}
             </span>
-          </TabsTrigger>
-          <TabsTrigger value="steelPath">
-            <GameIcon
-              src={WARFRAME_ICONS.activities.steelPath}
-              alt="Steel Path"
-              size="xs"
-              tintClassName="bg-current"
-              fallbackIcon={Swords}
-            />
-            <span>{copy.fissures.steelPath}</span>
-            <span className="text-[11px] opacity-70 tabular-nums">
-              {grouped.steelPath.length}
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="voidStorm">
+          </button>
+
+          {/* Void Storm toggle */}
+          <button
+            type="button"
+            onClick={toggleFissureStorms}
+            aria-pressed={filters.includeStorms}
+            className={cn(
+              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              filters.includeStorms
+                ? "border-cyan/50 bg-cyan/15 text-cyan"
+                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+            )}
+          >
             <GameIcon
               src={WARFRAME_ICONS.activities.archwing}
-              alt="Void Storm"
+              alt=""
               size="xs"
               tintClassName="bg-current"
               fallbackIcon={Sparkles}
             />
             <span>{copy.fissures.voidStorm}</span>
-            <span className="text-[11px] opacity-70 tabular-nums">
-              {grouped.voidStorm.length}
+            <span className="text-[10px] opacity-75 tabular-nums">
+              {counts.storms}
             </span>
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+          </button>
+        </div>
+      </div>
 
       {/* Relic tier filters */}
       <div
@@ -161,7 +246,7 @@ export function Fissures({
         aria-label={copy.fissures.allTiers}
       >
         {RELIC_TIERS.map((tier) => {
-          const active = selectedTiers.includes(tier);
+          const active = filters.tiers.includes(tier);
           return (
             <button
               key={tier}
@@ -169,9 +254,9 @@ export function Fissures({
               onClick={() => toggleFissureTier(tier)}
               aria-pressed={active}
               className={cn(
-                "inline-flex min-h-[32px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                "inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
                 active
-                  ? "border-primary/50 bg-primary/15 text-primary"
+                  ? "border-void/55 bg-void/18 text-void"
                   : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
@@ -186,7 +271,7 @@ export function Fissures({
           );
         })}
 
-        {selectedTiers.length > 0 && (
+        {hasActiveFilters && (
           <Button
             variant="ghost"
             size="xs"
@@ -199,6 +284,35 @@ export function Fissures({
         )}
       </div>
 
+      {/* Mission type quick filters */}
+      {!compact && (
+        <div
+          className="flex flex-wrap items-center gap-1"
+          role="group"
+          aria-label={copy.fissures.missionTypes}
+        >
+          {FISSURE_MISSION_TYPES.map((mission) => {
+            const active = filters.missionTypes.includes(mission);
+            return (
+              <button
+                key={mission}
+                type="button"
+                onClick={() => toggleFissureMissionType(mission)}
+                aria-pressed={active}
+                className={cn(
+                  "inline-flex min-h-[26px] cursor-pointer items-center rounded-md border px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                  active
+                    ? "border-primary/50 bg-primary/15 text-primary"
+                    : "border-border/70 bg-card/50 text-muted-foreground hover:bg-muted hover:text-foreground",
+                )}
+              >
+                {mission}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {filteredList.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-center">
           <p className="text-sm font-medium text-foreground">
@@ -207,14 +321,16 @@ export function Fissures({
           <p className="text-xs text-muted-foreground">
             {copy.fissures.emptyDescription}
           </p>
-          {selectedTiers.length > 0 && (
+          {hasActiveFilters && (
             <Button variant="outline" size="xs" onClick={resetFissureFilters}>
               {copy.clearFilters}
             </Button>
           )}
         </div>
       ) : (
-        <ScrollArea className={cn(filteredList.length > 6 && "max-h-[420px] pr-2")}>
+        <ScrollArea
+          className={cn(filteredList.length > 6 && "max-h-[420px] pr-2")}
+        >
           <div
             className={cn(
               "grid grid-cols-1 gap-2 sm:grid-cols-2",
@@ -237,6 +353,7 @@ export function Fissures({
                 <ItemRow
                   key={fissure.id ?? `${fissure.node}-${fissure.tier}`}
                   compact={compact}
+                  highlighted={isOmniaFissure(fissure)}
                   leading={
                     <GameIcon
                       src={resolveFissureIcon(fissure.tier)}
@@ -250,9 +367,25 @@ export function Fissures({
                   meta={
                     <>
                       <TierBadge tier={fissure.tier} />
+                      {fissure.isHard && (
+                        <Badge variant="gold" className="gap-1">
+                          <Swords className="size-2.5" aria-hidden="true" />
+                          <span>SP</span>
+                        </Badge>
+                      )}
+                      {fissure.isStorm && (
+                        <Badge variant="cyan" className="text-[10px]">
+                          Storm
+                        </Badge>
+                      )}
                       <Badge variant="outline" className="gap-1">
-                        <MissionIcon className="size-3 text-primary" aria-hidden="true" />
-                        <span className="truncate max-w-[120px]">{missionType}</span>
+                        <MissionIcon
+                          className="size-3 text-void"
+                          aria-hidden="true"
+                        />
+                        <span className="max-w-[120px] truncate">
+                          {missionType}
+                        </span>
                       </Badge>
                       <FactionBadge faction={faction} factionKey={factionKey} />
                     </>
