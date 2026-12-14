@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { fetchWorldState } from "./client";
 import type { ApiError } from "./client";
@@ -8,7 +8,7 @@ import { parseWorldState } from "./schemas";
 import type { WorldState } from "./schemas";
 
 interface CachedSnapshot {
-  version: 2;
+  version: 3;
   language: SupportedLanguage;
   fetchedAt: number;
   data: WorldState;
@@ -18,14 +18,29 @@ function getCacheKey(language: SupportedLanguage): string {
   return `${API_CONFIG.cacheKeyPrefix}_${language}`;
 }
 
-function readCachedSnapshot(language: SupportedLanguage): CachedSnapshot | null {
-  if (typeof sessionStorage === "undefined") return null;
+function getPreferredStorage(): Storage | null {
   try {
-    const raw = sessionStorage.getItem(getCacheKey(language));
+    if (typeof localStorage !== "undefined") return localStorage;
+  } catch {
+    // Fallback below
+  }
+  try {
+    if (typeof sessionStorage !== "undefined") return sessionStorage;
+  } catch {
+    // No storage available
+  }
+  return null;
+}
+
+function readCachedSnapshot(language: SupportedLanguage): CachedSnapshot | null {
+  const storage = getPreferredStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(getCacheKey(language));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Partial<CachedSnapshot>;
     if (
-      parsed.version !== 2 ||
+      parsed.version !== 3 ||
       parsed.language !== language ||
       typeof parsed.fetchedAt !== "number" ||
       !parsed.data
@@ -33,7 +48,7 @@ function readCachedSnapshot(language: SupportedLanguage): CachedSnapshot | null 
       return null;
     }
     return {
-      version: 2,
+      version: 3,
       language,
       fetchedAt: parsed.fetchedAt,
       data: parseWorldState(parsed.data),
@@ -48,15 +63,16 @@ function writeCachedSnapshot(
   data: WorldState,
   fetchedAt: number,
 ): void {
-  if (typeof sessionStorage === "undefined") return;
+  const storage = getPreferredStorage();
+  if (!storage) return;
   try {
     const snapshot: CachedSnapshot = {
-      version: 2,
+      version: 3,
       language,
       fetchedAt,
       data,
     };
-    sessionStorage.setItem(getCacheKey(language), JSON.stringify(snapshot));
+    storage.setItem(getCacheKey(language), JSON.stringify(snapshot));
   } catch {
     // Ignore storage quota errors
   }
@@ -131,7 +147,7 @@ export function useWorldState({
   const isOnline = useOnlineStatus();
   const isVisible = useDocumentVisibility();
 
-  const cached = readCachedSnapshot(language);
+  const cached = useMemo(() => readCachedSnapshot(language), [language]);
 
   const query = useQuery<WorldState, ApiError | Error>({
     queryKey: ["worldState", language],
@@ -148,6 +164,7 @@ export function useWorldState({
       pollIntervalMs > 0
         ? Math.min(API_CONFIG.staleTimeMs, pollIntervalMs)
         : API_CONFIG.staleTimeMs,
+    gcTime: API_CONFIG.gcTimeMs,
     refetchInterval:
       isVisible && isOnline && pollIntervalMs > 0 ? pollIntervalMs : false,
     refetchIntervalInBackground: false,

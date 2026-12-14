@@ -31,10 +31,10 @@ export const API_CONFIG = {
   platform: "pc",
   defaultPollIntervalMs: 60_000,
   staleTimeMs: 45_000,
-  gcTimeMs: 10 * 60_000,
+  gcTimeMs: 30 * 60_000,
   requestTimeoutMs: 12_000,
   maxRetries: 3,
-  cacheKeyPrefix: "tenno_utils_ws_v2",
+  cacheKeyPrefix: "tenno_utils_ws_v3",
 } as const;
 
 export function detectDefaultLanguage(): SupportedLanguage {

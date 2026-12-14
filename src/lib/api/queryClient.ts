@@ -23,6 +23,16 @@ function shouldRetryRequest(failureCount: number, error: unknown): boolean {
   return true;
 }
 
+export function computeRetryDelay(attempt: number, error?: unknown): number {
+  const isRateLimited =
+    error instanceof ApiError &&
+    error.kind === "http" &&
+    error.status === 429;
+  const baseMs = isRateLimited ? 3000 : 1200;
+  const maxMs = isRateLimited ? 30_000 : 15_000;
+  return Math.min(baseMs * 2 ** attempt, maxMs);
+}
+
 export function createAppQueryClient(): QueryClient {
   return new QueryClient({
     defaultOptions: {
@@ -30,7 +40,7 @@ export function createAppQueryClient(): QueryClient {
         staleTime: API_CONFIG.staleTimeMs,
         gcTime: API_CONFIG.gcTimeMs,
         retry: shouldRetryRequest,
-        retryDelay: (attempt) => Math.min(1000 * 2 ** attempt, 15_000),
+        retryDelay: (attempt, error) => computeRetryDelay(attempt, error),
         refetchOnWindowFocus: true,
         refetchOnReconnect: true,
         refetchIntervalInBackground: false,
