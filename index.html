@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR" class="dark" data-theme-preset="vitruvian">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,15 +8,18 @@
       name="description"
       content="Real-time Warframe companion dashboard for open-world cycles, Void Fissures, Baro Ki'Teer, Sortie, Archon Hunt, Arbitration, Nightwave, Invasions, and weekly activities."
     />
-    <meta name="theme-color" content="#11161f" />
+    <meta name="theme-color" content="#12100d" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Tenno Utils" />
     <link
       rel="canonical"
       href="https://xxluishenriquexx.github.io/tenno_utils/"
     />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
 
     <meta property="og:type" content="website" />
     <meta
@@ -60,9 +63,17 @@
           if (raw) {
             var parsed = JSON.parse(raw);
             var theme = parsed && parsed.state && parsed.state.theme;
+            var preset = parsed && parsed.state && parsed.state.themePreset;
             if (theme === "light" || theme === "dark") {
               document.documentElement.classList.remove("dark", "light");
               document.documentElement.classList.add(theme);
+            }
+            if (
+              preset === "vitruvian" ||
+              preset === "stalker" ||
+              preset === "corpus"
+            ) {
+              document.documentElement.dataset.themePreset = preset;
             }
           }
         } catch (_) {}

@@ -1,19 +1,28 @@
 {
+  "id": "/tenno_utils/",
   "name": "Tenno Utils — Warframe Companion",
   "short_name": "Tenno Utils",
-  "description": "Real-time Warframe companion dashboard for cycles, fissures, Baro Ki'Teer, invasions, Sortie, Archon Hunt, Nightwave, and weekly checklists.",
+  "description": "Real-time Warframe second-screen companion dashboard for cycles, fissures, Baro Ki'Teer, Teshin, Duviri Circuit, invasions, and daily/weekly checklists.",
   "start_url": "/tenno_utils/",
   "scope": "/tenno_utils/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "theme_color": "#11161f",
-  "background_color": "#11161f",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "theme_color": "#12100d",
+  "background_color": "#12100d",
+  "categories": ["games", "utilities"],
   "icons": [
     {
       "src": "/tenno_utils/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/tenno_utils/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ]
 }
