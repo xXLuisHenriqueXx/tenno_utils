@@ -1,4 +1,4 @@
-import { Star, Swords } from "lucide-react";
+import { Sparkles, Star, Swords } from "lucide-react";
 import {
   Countdown,
   GameIcon,
@@ -19,6 +19,10 @@ interface SteelPathProps extends BaseSectionProps {
   data: SteelPathType | null;
 }
 
+export function isUmbraFormaReward(name?: string): boolean {
+  return Boolean(name && /umbra\s*forma/i.test(name));
+}
+
 export function SteelPath({
   data,
   language,
@@ -34,6 +38,8 @@ export function SteelPath({
     thumbnail: reward?.thumbnail,
     name: reward?.name,
   });
+
+  const isUmbra = isUmbraFormaReward(reward?.name);
 
   const watched = reward?.name
     ? favorites.some((fav) =>
@@ -60,6 +66,14 @@ export function SteelPath({
           fallbackIcon={Swords}
         />
       }
+      badge={
+        isUmbra ? (
+          <Badge variant="gold" className="gap-1 font-semibold">
+            <Sparkles className="size-3" aria-hidden="true" />
+            <span>{copy.steelPath.umbraHighlight}</span>
+          </Badge>
+        ) : undefined
+      }
       language={language}
       compact={compact}
       isEmpty={!sectionProps.isLoading && !sectionProps.isError && !data}
@@ -72,7 +86,7 @@ export function SteelPath({
         <div className="flex flex-col gap-3">
           <ItemRow
             compact={compact}
-            highlighted={watched}
+            highlighted={watched || isUmbra}
             leading={
               <GameIcon
                 src={rewardImage}
@@ -84,16 +98,24 @@ export function SteelPath({
             title={reward.name}
             subtitle={copy.steelPath.weeklyOffer}
             meta={
-              typeof reward.cost === "number" ? (
-                <Badge variant="gold" className="gap-1 tabular-nums">
-                  <GameIcon
-                    src={WARFRAME_ICONS.currencies.SteelEssence}
-                    alt={copy.steelEssence}
-                    size="xs"
-                  />
-                  <span>{reward.cost.toLocaleString()}</span>
-                </Badge>
-              ) : undefined
+              <>
+                {typeof reward.cost === "number" && (
+                  <Badge variant="gold" className="gap-1 tabular-nums">
+                    <GameIcon
+                      src={WARFRAME_ICONS.currencies.SteelEssence}
+                      alt={copy.steelEssence}
+                      size="xs"
+                    />
+                    <span>{reward.cost.toLocaleString()}</span>
+                  </Badge>
+                )}
+                {isUmbra && (
+                  <Badge variant="gold" className="gap-1">
+                    <Sparkles className="size-3" aria-hidden="true" />
+                    <span>Umbra</span>
+                  </Badge>
+                )}
+              </>
             }
             trailing={
               <div className="flex items-center gap-1.5">
@@ -128,7 +150,11 @@ export function SteelPath({
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {upcomingRotation.map((entry) => (
-                  <Badge key={entry.name} variant="outline" className="text-[11px]">
+                  <Badge
+                    key={entry.name}
+                    variant={isUmbraFormaReward(entry.name) ? "gold" : "outline"}
+                    className="text-[11px]"
+                  >
                     {entry.name}
                   </Badge>
                 ))}
