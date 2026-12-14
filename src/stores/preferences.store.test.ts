@@ -56,6 +56,26 @@ describe("preferences schema migration and export/import", () => {
     }
   });
 
+  it("migrates v1 fissureFilters (tab) and applies v2 defaults (themePreset, gameplayMode, pinnedSections)", () => {
+    const v1 = {
+      theme: "dark",
+      fissureFilters: {
+        tab: "steelPath",
+        tiers: ["Axi"],
+      },
+    };
+
+    const migrated = migratePreferences(v1, 1);
+
+    expect(migrated.fissureFilters.difficulty).toBe("steelPath");
+    expect(migrated.fissureFilters.includeStorms).toBe(false);
+    expect(migrated.fissureFilters.tiers).toEqual(["Axi"]);
+    expect(migrated.fissureFilters.omniaOnly).toBe(false);
+    expect(migrated.themePreset).toBe("vitruvian");
+    expect(migrated.gameplayMode).toBe(false);
+    expect(migrated.pinnedSections.length).toBeGreaterThan(0);
+  });
+
   it("rejects malformed JSON on import", () => {
     const badJson = parseImportedPreferences("{ broken json");
     expect(badJson.ok).toBe(false);

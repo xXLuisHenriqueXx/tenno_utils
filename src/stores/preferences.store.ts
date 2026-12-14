@@ -7,18 +7,20 @@ import {
   detectDefaultLanguage,
 } from "@/lib/api/config";
 import type { SupportedLanguage } from "@/lib/api/config";
+import type { FissureDifficulty } from "@/utils/fissureFilters";
 
 export const SECTION_IDS = [
   "cycles",
   "fissures",
   "voidTrader",
+  "steelPath",
+  "duviriCircuit",
   "alerts",
   "invasions",
   "sortie",
   "archonHunt",
   "arbitration",
   "nightwave",
-  "steelPath",
   "archimedeas",
   "events",
   "weeklyActivities",
@@ -27,8 +29,16 @@ export const SECTION_IDS = [
 export type SectionId = (typeof SECTION_IDS)[number];
 
 export type ThemeMode = "dark" | "light";
+export type ThemePreset = "vitruvian" | "stalker" | "corpus";
 export type DensityMode = "comfortable" | "compact";
-export type FissureTab = "normal" | "steelPath" | "voidStorm";
+
+export const DEFAULT_PINNED_SECTIONS: SectionId[] = [
+  "cycles",
+  "fissures",
+  "voidTrader",
+  "steelPath",
+  "weeklyActivities",
+];
 
 export const POLL_INTERVAL_OPTIONS = [
   { value: 30_000, labelPt: "30 segundos", labelEn: "30 seconds" },
@@ -38,15 +48,46 @@ export const POLL_INTERVAL_OPTIONS = [
   { value: 0, labelPt: "Manual", labelEn: "Manual" },
 ] as const;
 
-export const PREFERENCES_SCHEMA_VERSION = 1;
+export const PREFERENCES_SCHEMA_VERSION = 2;
 export const PREFERENCES_STORAGE_KEY = "tenno_utils_preferences";
 
 const SectionIdSchema = z.enum(SECTION_IDS);
+const FissureDifficultySchema = z.enum(["all", "normal", "steelPath"]);
+
+export const FissureFiltersSchema = z.object({
+  difficulty: FissureDifficultySchema.catch("all"),
+  includeStorms: z.boolean().catch(false),
+  tiers: z.array(z.string()).catch([]),
+  missionTypes: z.array(z.string()).catch([]),
+  fastFarmOnly: z.boolean().catch(false),
+  omniaOnly: z.boolean().catch(false),
+});
+
+export const FissureAlertRuleSchema = z.object({
+  enabled: z.boolean().catch(false),
+  difficulty: FissureDifficultySchema.catch("all"),
+  omniaOnly: z.boolean().catch(false),
+  missionTypes: z.array(z.string()).catch([]),
+  tiers: z.array(z.string()).catch([]),
+});
+
+export const AlertRulesSchema = z.object({
+  cetusNightLeadMinutes: z.number().int().min(0).max(60).catch(5),
+  fissureAlert: FissureAlertRuleSchema.catch({
+    enabled: false,
+    difficulty: "all",
+    omniaOnly: false,
+    missionTypes: [],
+    tiers: [],
+  }),
+});
 
 export const PreferencesDataSchema = z.object({
   theme: z.enum(["dark", "light"]).catch("dark"),
+  themePreset: z.enum(["vitruvian", "stalker", "corpus"]).catch("vitruvian"),
   language: z.enum(SUPPORTED_LANGUAGES).catch("en"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
+  gameplayMode: z.boolean().catch(false),
   pollIntervalMs: z
     .number()
     .refine(
@@ -57,12 +98,17 @@ export const PreferencesDataSchema = z.object({
   sectionOrder: z.array(SectionIdSchema).catch([...SECTION_IDS]),
   hiddenSections: z.array(SectionIdSchema).catch([]),
   collapsedSections: z.array(SectionIdSchema).catch([]),
-  fissureFilters: z
-    .object({
-      tab: z.enum(["normal", "steelPath", "voidStorm"]).catch("normal"),
-      tiers: z.array(z.string()).catch([]),
-    })
-    .catch({ tab: "normal", tiers: [] }),
+  pinnedSections: z
+    .array(SectionIdSchema)
+    .catch([...DEFAULT_PINNED_SECTIONS]),
+  fissureFilters: FissureFiltersSchema.catch({
+    difficulty: "all",
+    includeStorms: false,
+    tiers: [],
+    missionTypes: [],
+    fastFarmOnly: false,
+    omniaOnly: false,
+  }),
   invasionFilters: z
     .object({
       factions: z.array(z.string()).catch([]),
@@ -71,24 +117,44 @@ export const PreferencesDataSchema = z.object({
     .catch({ factions: [], rewardQuery: "" }),
   favorites: z.array(z.string()).catch([]),
   notificationsEnabled: z.boolean().catch(false),
+  soundMuted: z.boolean().catch(false),
+  alertRules: AlertRulesSchema.catch({
+    cetusNightLeadMinutes: 5,
+    fissureAlert: {
+      enabled: false,
+      difficulty: "all",
+      omniaOnly: false,
+      missionTypes: [],
+      tiers: [],
+    },
+  }),
 });
 
 export type PreferencesData = z.infer<typeof PreferencesDataSchema>;
+export type AlertRules = z.infer<typeof AlertRulesSchema>;
+export type FissureAlertRule = z.infer<typeof FissureAlertRuleSchema>;
 
 export function createDefaultPreferences(
   language: SupportedLanguage = detectDefaultLanguage(),
 ): PreferencesData {
   return {
     theme: "dark",
+    themePreset: "vitruvian",
     language,
     density: "comfortable",
+    gameplayMode: false,
     pollIntervalMs: API_CONFIG.defaultPollIntervalMs,
     sectionOrder: [...SECTION_IDS],
     hiddenSections: [],
     collapsedSections: [],
+    pinnedSections: [...DEFAULT_PINNED_SECTIONS],
     fissureFilters: {
-      tab: "normal",
+      difficulty: "all",
+      includeStorms: false,
       tiers: [],
+      missionTypes: [],
+      fastFarmOnly: false,
+      omniaOnly: false,
     },
     invasionFilters: {
       factions: [],
@@ -96,6 +162,17 @@ export function createDefaultPreferences(
     },
     favorites: [],
     notificationsEnabled: false,
+    soundMuted: false,
+    alertRules: {
+      cetusNightLeadMinutes: 5,
+      fissureAlert: {
+        enabled: false,
+        difficulty: "all",
+        omniaOnly: false,
+        missionTypes: [],
+        tiers: [],
+      },
+    },
   };
 }
 
@@ -133,7 +210,7 @@ function normalizeFavorites(items: string[]): string[] {
 
 /**
  * Safely migrates and validates persisted or imported preferences from any
- * schema version (including partial/legacy objects) into the latest v1 shape.
+ * schema version (including partial/legacy v0/v1 objects) into the latest v2 shape.
  */
 export function migratePreferences(
   raw: unknown,
@@ -144,16 +221,40 @@ export function migratePreferences(
     return defaults;
   }
 
-  const candidate =
+  const candidate = (
     "preferences" in raw &&
     raw.preferences &&
     typeof raw.preferences === "object"
       ? raw.preferences
-      : raw;
+      : raw
+  ) as Record<string, unknown>;
+
+  // Migrate v1 fissureFilters ({ tab, tiers }) into v2 shape
+  let migratedFissureFilters = candidate.fissureFilters;
+  if (
+    migratedFissureFilters &&
+    typeof migratedFissureFilters === "object" &&
+    "tab" in migratedFissureFilters &&
+    !("difficulty" in migratedFissureFilters)
+  ) {
+    const legacy = migratedFissureFilters as {
+      tab?: string;
+      tiers?: unknown;
+    };
+    migratedFissureFilters = {
+      difficulty: legacy.tab === "steelPath" ? "steelPath" : "all",
+      includeStorms: legacy.tab === "voidStorm",
+      tiers: Array.isArray(legacy.tiers) ? legacy.tiers : [],
+      missionTypes: [],
+      fastFarmOnly: false,
+      omniaOnly: false,
+    };
+  }
 
   const merged = {
     ...defaults,
-    ...(candidate as Record<string, unknown>),
+    ...candidate,
+    fissureFilters: migratedFissureFilters ?? defaults.fissureFilters,
   };
 
   const parsed = PreferencesDataSchema.parse(merged);
@@ -163,6 +264,7 @@ export function migratePreferences(
     sectionOrder: normalizeSectionOrder(parsed.sectionOrder),
     hiddenSections: [...new Set(parsed.hiddenSections)],
     collapsedSections: [...new Set(parsed.collapsedSections)],
+    pinnedSections: [...new Set(parsed.pinnedSections)],
     favorites: normalizeFavorites(parsed.favorites),
   };
 }
@@ -206,16 +308,24 @@ export function parseImportedPreferences(
 
 export interface PreferencesStore extends PreferencesData {
   setTheme: (theme: ThemeMode) => void;
+  setThemePreset: (preset: ThemePreset) => void;
   setLanguage: (language: SupportedLanguage) => void;
   setDensity: (density: DensityMode) => void;
+  setGameplayMode: (enabled: boolean) => void;
+  toggleGameplayMode: () => void;
   setPollIntervalMs: (intervalMs: number) => void;
   toggleSectionVisibility: (id: SectionId) => void;
   toggleSectionCollapsed: (id: SectionId) => void;
   setSectionCollapsed: (id: SectionId, collapsed: boolean) => void;
+  toggleSectionPinned: (id: SectionId) => void;
   moveSection: (id: SectionId, direction: "up" | "down") => void;
   reorderSections: (fromId: SectionId, toId: SectionId) => void;
-  setFissureTab: (tab: FissureTab) => void;
+  setFissureDifficulty: (difficulty: FissureDifficulty) => void;
+  toggleFissureStorms: () => void;
   toggleFissureTier: (tier: string) => void;
+  toggleFissureMissionType: (missionType: string) => void;
+  toggleFissureFastFarm: () => void;
+  toggleFissureOmniaOnly: () => void;
   resetFissureFilters: () => void;
   toggleInvasionFaction: (faction: string) => void;
   setInvasionRewardQuery: (query: string) => void;
@@ -224,6 +334,10 @@ export interface PreferencesStore extends PreferencesData {
   removeFavorite: (term: string) => void;
   toggleFavorite: (term: string) => void;
   setNotificationsEnabled: (enabled: boolean) => void;
+  setSoundMuted: (muted: boolean) => void;
+  toggleSoundMuted: () => void;
+  setCetusNightLeadMinutes: (minutes: number) => void;
+  updateFissureAlertRule: (patch: Partial<FissureAlertRule>) => void;
   resetPreferences: () => void;
   importPreferences: (
     json: string,
@@ -234,16 +348,21 @@ export interface PreferencesStore extends PreferencesData {
 function extractPreferencesData(state: PreferencesStore): PreferencesData {
   return {
     theme: state.theme,
+    themePreset: state.themePreset,
     language: state.language,
     density: state.density,
+    gameplayMode: state.gameplayMode,
     pollIntervalMs: state.pollIntervalMs,
     sectionOrder: state.sectionOrder,
     hiddenSections: state.hiddenSections,
     collapsedSections: state.collapsedSections,
+    pinnedSections: state.pinnedSections,
     fissureFilters: state.fissureFilters,
     invasionFilters: state.invasionFilters,
     favorites: state.favorites,
     notificationsEnabled: state.notificationsEnabled,
+    soundMuted: state.soundMuted,
+    alertRules: state.alertRules,
   };
 }
 
@@ -253,8 +372,12 @@ export const usePreferencesStore = create<PreferencesStore>()(
       ...createDefaultPreferences(),
 
       setTheme: (theme) => set({ theme }),
+      setThemePreset: (themePreset) => set({ themePreset }),
       setLanguage: (language) => set({ language }),
       setDensity: (density) => set({ density }),
+      setGameplayMode: (gameplayMode) => set({ gameplayMode }),
+      toggleGameplayMode: () =>
+        set((state) => ({ gameplayMode: !state.gameplayMode })),
       setPollIntervalMs: (pollIntervalMs) => set({ pollIntervalMs }),
 
       toggleSectionVisibility: (id) =>
@@ -293,6 +416,16 @@ export const usePreferencesStore = create<PreferencesStore>()(
           return state;
         }),
 
+      toggleSectionPinned: (id) =>
+        set((state) => {
+          const isPinned = state.pinnedSections.includes(id);
+          return {
+            pinnedSections: isPinned
+              ? state.pinnedSections.filter((item) => item !== id)
+              : [...state.pinnedSections, id],
+          };
+        }),
+
       moveSection: (id, direction) =>
         set((state) => {
           const index = state.sectionOrder.indexOf(id);
@@ -319,9 +452,17 @@ export const usePreferencesStore = create<PreferencesStore>()(
           return { sectionOrder: next };
         }),
 
-      setFissureTab: (tab) =>
+      setFissureDifficulty: (difficulty) =>
         set((state) => ({
-          fissureFilters: { ...state.fissureFilters, tab },
+          fissureFilters: { ...state.fissureFilters, difficulty },
+        })),
+
+      toggleFissureStorms: () =>
+        set((state) => ({
+          fissureFilters: {
+            ...state.fissureFilters,
+            includeStorms: !state.fissureFilters.includeStorms,
+          },
         })),
 
       toggleFissureTier: (tier) =>
@@ -337,10 +478,48 @@ export const usePreferencesStore = create<PreferencesStore>()(
           };
         }),
 
-      resetFissureFilters: () =>
+      toggleFissureMissionType: (missionType) =>
+        set((state) => {
+          const exists = state.fissureFilters.missionTypes.includes(missionType);
+          return {
+            fissureFilters: {
+              ...state.fissureFilters,
+              missionTypes: exists
+                ? state.fissureFilters.missionTypes.filter(
+                    (m) => m !== missionType,
+                  )
+                : [...state.fissureFilters.missionTypes, missionType],
+            },
+          };
+        }),
+
+      toggleFissureFastFarm: () =>
         set((state) => ({
-          fissureFilters: { ...state.fissureFilters, tiers: [] },
+          fissureFilters: {
+            ...state.fissureFilters,
+            fastFarmOnly: !state.fissureFilters.fastFarmOnly,
+          },
         })),
+
+      toggleFissureOmniaOnly: () =>
+        set((state) => ({
+          fissureFilters: {
+            ...state.fissureFilters,
+            omniaOnly: !state.fissureFilters.omniaOnly,
+          },
+        })),
+
+      resetFissureFilters: () =>
+        set({
+          fissureFilters: {
+            difficulty: "all",
+            includeStorms: false,
+            tiers: [],
+            missionTypes: [],
+            fastFarmOnly: false,
+            omniaOnly: false,
+          },
+        }),
 
       toggleInvasionFaction: (faction) =>
         set((state) => {
@@ -395,6 +574,29 @@ export const usePreferencesStore = create<PreferencesStore>()(
 
       setNotificationsEnabled: (notificationsEnabled) =>
         set({ notificationsEnabled }),
+
+      setSoundMuted: (soundMuted) => set({ soundMuted }),
+      toggleSoundMuted: () =>
+        set((state) => ({ soundMuted: !state.soundMuted })),
+
+      setCetusNightLeadMinutes: (minutes) =>
+        set((state) => ({
+          alertRules: {
+            ...state.alertRules,
+            cetusNightLeadMinutes: Math.max(0, Math.min(60, Math.floor(minutes))),
+          },
+        })),
+
+      updateFissureAlertRule: (patch) =>
+        set((state) => ({
+          alertRules: {
+            ...state.alertRules,
+            fissureAlert: {
+              ...state.alertRules.fissureAlert,
+              ...patch,
+            },
+          },
+        })),
 
       resetPreferences: () => set(createDefaultPreferences()),
 
