@@ -26,6 +26,12 @@ import {
   migrateChecklistState,
   useWeeklyActivitiesStore,
 } from "@/stores/weeklyActivities.store";
+import {
+  createDefaultWeaponsState,
+  normalizeWeaponsState,
+  useWeaponsStore,
+} from "@/stores/weapons.store";
+import type { WeaponsData } from "@/stores/weapons.store";
 import type { ChecklistDataState } from "@/types/weeklyActivities.types";
 
 export const UNIFIED_BACKUP_SCHEMA_VERSION = 3;
@@ -38,6 +44,7 @@ export interface UnifiedBackupPayload {
   tennoProfile: TennoProfileData;
   sessionTools: SessionToolsData;
   economy: EconomyData;
+  weapons: WeaponsData;
 }
 
 const StrictImportTennoProfileSchema = z.object({
@@ -58,6 +65,18 @@ const StrictImportEconomySchema = z.object({
   tradeListings: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 
+const StrictImportWeaponsSchema = z.object({
+  progress: z
+    .record(
+      z.string(),
+      z.object({
+        completed: z.boolean().optional(),
+        ownedParts: z.array(z.string()).optional(),
+      }),
+    )
+    .optional(),
+});
+
 const UnifiedBackupEnvelopeSchema = z.object({
   schemaVersion: z.number().int().min(1).optional(),
   exportedAt: z.string().optional(),
@@ -67,6 +86,7 @@ const UnifiedBackupEnvelopeSchema = z.object({
   tennoProfile: StrictImportTennoProfileSchema.optional(),
   sessionTools: StrictImportSessionToolsSchema.optional(),
   economy: StrictImportEconomySchema.optional(),
+  weapons: StrictImportWeaponsSchema.optional(),
 });
 
 export interface ParsedUnifiedBackup {
@@ -76,12 +96,14 @@ export interface ParsedUnifiedBackup {
   tennoProfile: TennoProfileData;
   sessionTools: SessionToolsData;
   economy: EconomyData;
+  weapons: WeaponsData;
   includedSections: {
     preferences: boolean;
     checklists: boolean;
     tennoProfile: boolean;
     sessionTools: boolean;
     economy: boolean;
+    weapons: boolean;
   };
 }
 
@@ -91,6 +113,7 @@ export function serializeUnifiedBackup(input: {
   tennoProfile: TennoProfileData;
   sessionTools: SessionToolsData;
   economy: EconomyData;
+  weapons: WeaponsData;
 }): string {
   const payload: UnifiedBackupPayload = {
     schemaVersion: UNIFIED_BACKUP_SCHEMA_VERSION,
@@ -100,6 +123,7 @@ export function serializeUnifiedBackup(input: {
     tennoProfile: input.tennoProfile,
     sessionTools: input.sessionTools,
     economy: input.economy,
+    weapons: input.weapons,
   };
   return JSON.stringify(payload, null, 2);
 }
@@ -134,7 +158,8 @@ export function parseUnifiedBackupJson(
     "checklist" in obj ||
     "tennoProfile" in obj ||
     "sessionTools" in obj ||
-    "economy" in obj;
+    "economy" in obj ||
+    "weapons" in obj;
 
   // Reject arbitrary objects that look neither like an envelope nor a legacy preferences object
   const looksLikeLegacyDirectPreferences =
@@ -171,6 +196,7 @@ export function parseUnifiedBackupJson(
   const hasProfile = Boolean(envelope.tennoProfile);
   const hasSessionTools = Boolean(envelope.sessionTools);
   const hasEconomy = Boolean(envelope.economy);
+  const hasWeapons = Boolean(envelope.weapons);
 
   const preferences = migratePreferences(
     envelope.preferences ?? (looksLikeLegacyDirectPreferences ? obj : {}),
@@ -188,6 +214,9 @@ export function parseUnifiedBackupJson(
   const economy = hasEconomy
     ? normalizeEconomyState(envelope.economy, now)
     : createDefaultEconomyState(now);
+  const weapons = hasWeapons
+    ? normalizeWeaponsState(envelope.weapons)
+    : createDefaultWeaponsState();
 
   return {
     ok: true,
@@ -198,12 +227,14 @@ export function parseUnifiedBackupJson(
       tennoProfile,
       sessionTools,
       economy,
+      weapons,
       includedSections: {
         preferences: hasPrefs,
         checklists: hasChecklists,
         tennoProfile: hasProfile,
         sessionTools: hasSessionTools,
         economy: hasEconomy,
+        weapons: hasWeapons,
       },
     },
   };
@@ -215,6 +246,7 @@ export function exportUnifiedBackupJson(): string {
   const profile = useTennoProfileStore.getState();
   const tools = useSessionToolsStore.getState();
   const economy = useEconomyStore.getState();
+  const weapons = useWeaponsStore.getState();
 
   return serializeUnifiedBackup({
     preferences: {
@@ -260,6 +292,9 @@ export function exportUnifiedBackupJson(): string {
       sessionPlatinum: economy.sessionPlatinum,
       tradeListings: economy.tradeListings,
     },
+    weapons: {
+      progress: weapons.progress,
+    },
   });
 }
 
@@ -285,6 +320,9 @@ export function importUnifiedBackupJson(
   }
   if (data.includedSections.economy) {
     useEconomyStore.getState().replaceEconomyState(data.economy);
+  }
+  if (data.includedSections.weapons) {
+    useWeaponsStore.getState().replaceWeaponsState(data.weapons);
   }
 
   return result;

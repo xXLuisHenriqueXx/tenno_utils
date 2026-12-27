@@ -6,12 +6,15 @@ import {
   getFallbackHelminthCatalog,
 } from "@/utils/helminthCatalog";
 import type { HelminthCatalogEntry } from "@/utils/helminthCatalog";
+import { filterCommonWeapons } from "@/utils/weaponsCatalog";
+import type { WeaponCatalogEntry, WeaponCategory } from "@/utils/weaponsCatalog";
 
 export const WFCD_ITEMS_BASE_URL =
   "https://raw.githubusercontent.com/WFCD/warframe-items/master/data/json";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const HELMINTH_CACHE_KEY = "tenno_utils_wfcd_helminth_v1";
+const WEAPONS_CACHE_KEY = "tenno_utils_wfcd_weapons_v1";
 
 interface CachedCatalog<T> {
   version: 1;
@@ -82,5 +85,57 @@ export function useHelminthCatalog() {
     warframes: query.data,
     isFetching: query.isFetching,
     isError: query.isError,
+  };
+}
+
+const WEAPON_CATEGORIES: readonly WeaponCategory[] = [
+  "Primary",
+  "Secondary",
+  "Melee",
+];
+
+export function useWeaponsCatalog() {
+  const cached = useMemo(
+    () => readCatalogCache<WeaponCatalogEntry[]>(WEAPONS_CACHE_KEY),
+    [],
+  );
+
+  const query = useQuery<WeaponCatalogEntry[]>({
+    queryKey: ["wfcdCatalog", "weapons"],
+    queryFn: async ({ signal }) => {
+      const responses = await Promise.all(
+        WEAPON_CATEGORIES.map(async (cat) => {
+          const raw = await fetchJson<unknown>(
+            `${WFCD_ITEMS_BASE_URL}/${cat}.json`,
+            { signal, timeoutMs: 25_000 },
+          );
+          return Array.isArray(raw) ? filterCommonWeapons(raw, cat) : [];
+        }),
+      );
+
+      const merged = responses
+        .flat()
+        .sort((a, b) => a.name.localeCompare(b.name));
+
+      if (merged.length > 0) {
+        writeCatalogCache(WEAPONS_CACHE_KEY, merged);
+      }
+      return merged;
+    },
+    initialData: cached?.data,
+    initialDataUpdatedAt: cached?.fetchedAt,
+    staleTime: DAY_MS,
+    gcTime: 7 * DAY_MS,
+    refetchOnWindowFocus: false,
+    retry: 2,
+  });
+
+  return {
+    weapons: query.data ?? [],
+    isLoading: query.isLoading && !query.data,
+    isFetching: query.isFetching,
+    isError: query.isError && !query.data,
+    error: query.error,
+    refetch: query.refetch,
   };
 }

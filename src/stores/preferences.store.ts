@@ -22,6 +22,7 @@ export const SECTION_IDS = [
   "trade",
   "adversary",
   "helminth",
+  "weaponsTracker",
   "alerts",
   "invasions",
   "sortie",
