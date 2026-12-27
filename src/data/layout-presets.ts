@@ -1,3 +1,4 @@
+import { SECTION_IDS } from "@/stores/preferences.store";
 import type { SectionId } from "@/stores/preferences.store";
 
 export const LAYOUT_PROFILE_IDS = [
@@ -108,7 +109,22 @@ export function resolveVisibleSections(params: {
     // Respect preset priority order without mutating user's hidden/pinned preferences
     ordered = [...profile.sections];
   } else {
-    ordered = sectionOrder.filter((id) => !hiddenSet.has(id));
+    const seen = new Set<SectionId>();
+    ordered = [];
+    for (const id of sectionOrder) {
+      if (!hiddenSet.has(id) && !seen.has(id)) {
+        seen.add(id);
+        ordered.push(id);
+      }
+    }
+    // Defense-in-depth: ensure any newly introduced section not yet present in
+    // persisted `sectionOrder` is still displayed in Full mode.
+    for (const id of SECTION_IDS) {
+      if (!hiddenSet.has(id) && !seen.has(id)) {
+        seen.add(id);
+        ordered.push(id);
+      }
+    }
   }
 
   if (gameplayMode) {

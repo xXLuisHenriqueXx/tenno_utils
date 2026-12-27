@@ -56,7 +56,7 @@ export const POLL_INTERVAL_OPTIONS = [
   { value: 0, labelPt: "Manual", labelEn: "Manual" },
 ] as const;
 
-export const PREFERENCES_SCHEMA_VERSION = 2;
+export const PREFERENCES_SCHEMA_VERSION = 3;
 export const PREFERENCES_STORAGE_KEY = "tenno_utils_preferences";
 
 const SectionIdSchema = z.enum(SECTION_IDS);
@@ -631,6 +631,12 @@ export const usePreferencesStore = create<PreferencesStore>()(
       storage: createJSONStorage(() => localStorage),
       migrate: (persistedState, version) =>
         migratePreferences(persistedState, version),
+      // Always normalize on hydration so newly added SECTION_IDS appear even
+      // when persisted storage shares the current schema version.
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...migratePreferences(persistedState),
+      }),
       partialize: (state) => extractPreferencesData(state),
     },
   ),
