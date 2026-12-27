@@ -500,8 +500,8 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {isPt
-                    ? "Inclui Perfil MR, Wishlist, Helminth, Forja, Adversário, Trade, Checklists e Layout (compatível com backups antigos)."
-                    : "Includes MR Profile, Wishlist, Helminth, Foundry, Adversary, Trade, Checklists & Layout (backwards compatible)."}
+                    ? "Inclui Perfil MR, Wishlist, Helminth, Armas, Forja, Adversário, Trade, Checklists e Layout (compatível com backups antigos)."
+                    : "Includes MR Profile, Wishlist, Helminth, Weapons, Foundry, Adversary, Trade, Checklists & Layout (backwards compatible)."}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={handleExport}>

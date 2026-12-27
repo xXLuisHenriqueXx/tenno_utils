@@ -43,6 +43,7 @@ import { TradeTracker } from "./-components/TradeTracker";
 import { Varzia } from "./-components/Varzia";
 import { VoidTrader } from "./-components/VoidTrader";
 import { WatchlistPopover } from "./-components/WatchlistPopover";
+import { WeaponsTracker } from "./-components/WeaponsTracker";
 import type { BaseSectionProps } from "./-components/section.types";
 
 import { ResetTimers, SyncStatusIndicator } from "@/components/domain";
@@ -99,6 +100,7 @@ function getSectionSpanClass(id: SectionId, gameplayMode: boolean): string {
     case "invasions":
     case "voidTrader":
     case "farmWishlist":
+    case "weaponsTracker":
       return "md:col-span-2";
     case "weeklyActivities":
       return "md:col-span-2 xl:col-span-3";
@@ -291,6 +293,8 @@ function Home() {
         return <AdversaryTracker {...shared} />;
       case "helminth":
         return <HelminthChecklist {...shared} />;
+      case "weaponsTracker":
+        return <WeaponsTracker {...shared} />;
       case "archimedeas":
         return (
           <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
