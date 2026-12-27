@@ -17,6 +17,10 @@ import {
   useWeeklyActivitiesStore,
 } from "@/stores/weeklyActivities.store";
 import {
+  createDefaultWeaponsState,
+  useWeaponsStore,
+} from "@/stores/weapons.store";
+import {
   UNIFIED_BACKUP_SCHEMA_VERSION,
   exportUnifiedBackupJson,
   importUnifiedBackupJson,
@@ -32,6 +36,7 @@ describe("unifiedBackup export and retrocompatible import", () => {
     useTennoProfileStore.setState(createDefaultTennoProfile());
     useSessionToolsStore.setState(createDefaultSessionTools());
     useEconomyStore.setState(createDefaultEconomyState(monday));
+    useWeaponsStore.setState(createDefaultWeaponsState());
   });
 
   it("exports and re-imports all stores in a unified v3 JSON backup", () => {
@@ -54,6 +59,13 @@ describe("unifiedBackup export and retrocompatible import", () => {
       targetPlatinum: 85,
     });
     useWeeklyActivitiesStore.getState().incrementActivity("netracells", monday);
+    useWeaponsStore
+      .getState()
+      .toggleWeaponPart("secondary:epitaph", "barrel", [
+        "blueprint",
+        "barrel",
+        "receiver",
+      ]);
 
     const exported = exportUnifiedBackupJson();
 
@@ -63,6 +75,7 @@ describe("unifiedBackup export and retrocompatible import", () => {
     useTennoProfileStore.setState(createDefaultTennoProfile());
     useSessionToolsStore.setState(createDefaultSessionTools());
     useEconomyStore.setState(createDefaultEconomyState(monday));
+    useWeaponsStore.setState(createDefaultWeaponsState());
 
     const imported = importUnifiedBackupJson(exported, monday);
     expect(imported.ok).toBe(true);
@@ -80,6 +93,9 @@ describe("unifiedBackup export and retrocompatible import", () => {
     expect(useEconomyStore.getState().sessionPlatinum).toBe(120);
     expect(useEconomyStore.getState().tradeListings).toHaveLength(1);
     expect(useWeeklyActivitiesStore.getState().weeklyProgress["netracells"]).toBe(1);
+    expect(
+      useWeaponsStore.getState().progress["secondary:epitaph"]?.ownedParts,
+    ).toEqual(["barrel"]);
   });
 
   it("imports legacy v1 preferences-only backups safely without clobbering newer stores", () => {
