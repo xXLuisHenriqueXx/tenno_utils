@@ -63,6 +63,10 @@ import {
   getMasteryRankDailyCaps,
 } from "@/utils/masteryRank";
 import { playAlertChime } from "@/utils/soundAlert";
+import {
+  exportUnifiedBackupJson,
+  importUnifiedBackupJson,
+} from "@/utils/unifiedBackup";
 
 const WATCHLIST_SUGGESTIONS = [
   "Orokin Catalyst",
@@ -181,16 +185,18 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   };
 
   const handleExport = () => {
-    const json = prefs.exportPreferences();
+    const json = exportUnifiedBackupJson();
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tenno-utils-preferences.json";
+    link.download = "tenno-utils-backup.json";
     link.click();
     URL.revokeObjectURL(url);
     toast.success(
-      isPt ? "Configuração exportada em JSON." : "Preferences exported as JSON.",
+      isPt
+        ? "Backup unificado exportado em JSON."
+        : "Unified backup exported as JSON.",
     );
   };
 
@@ -201,12 +207,12 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     if (!file) return;
     try {
       const text = await file.text();
-      const result = prefs.importPreferences(text);
+      const result = importUnifiedBackupJson(text);
       if (result.ok) {
         toast.success(
           isPt
-            ? "Configurações importadas com sucesso!"
-            : "Preferences imported successfully!",
+            ? "Backup importado com sucesso!"
+            : "Backup imported successfully!",
         );
       } else {
         toast.error(
@@ -490,7 +496,12 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               {/* Export / Import */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {isPt ? "Backup das Configurações" : "Configuration Backup"}
+                  {isPt ? "Backup Unificado (JSON)" : "Unified Backup (JSON)"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {isPt
+                    ? "Inclui Perfil MR, Wishlist, Helminth, Forja, Adversário, Trade, Checklists e Layout (compatível com backups antigos)."
+                    : "Includes MR Profile, Wishlist, Helminth, Foundry, Adversary, Trade, Checklists & Layout (backwards compatible)."}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={handleExport}>
