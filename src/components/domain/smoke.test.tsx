@@ -104,6 +104,48 @@ describe("Domain components smoke tests", () => {
     expect(screen.getByText("Apollo")).toBeInTheDocument();
   });
 
+  it("renders high-volume Void Fissures (35 items) inside a scrollable viewport without dropping items", () => {
+    usePreferencesStore.getState().resetPreferences();
+
+    const expiry = new Date(Date.now() + 3600_000).toISOString();
+    const manyFissures = Array.from({ length: 35 }, (_, idx) => ({
+      id: `fissure-${idx + 1}`,
+      node: `Node${idx + 1} (Void)`,
+      missionType: idx % 2 === 0 ? "Capture" : "Exterminate",
+      missionTypeKey: idx % 2 === 0 ? "Capture" : "Exterminate",
+      enemy: "Orokin",
+      enemyKey: "Orokin",
+      tier: (["Lith", "Meso", "Neo", "Axi", "Omnia"] as const)[idx % 5],
+      tierNum: (idx % 5) + 1,
+      isHard: idx % 3 === 0,
+      isStorm: false,
+      expired: false,
+      expiry,
+    }));
+
+    const { container } = render(
+      <Fissures
+        open
+        onOpenChange={() => {}}
+        compact={false}
+        language="en"
+        data={manyFissures}
+      />,
+    );
+
+    // First and last items are both rendered in full without truncation
+    expect(screen.getByText("Node1")).toBeInTheDocument();
+    expect(screen.getByText("Node35")).toBeInTheDocument();
+
+    // ScrollArea viewport has explicit vertical scroll + max-h inheritance
+    const viewport = container.querySelector(
+      '[data-slot="scroll-area-viewport"]',
+    );
+    expect(viewport).not.toBeNull();
+    expect(viewport?.className).toContain("overflow-y-auto");
+    expect(viewport?.className).toContain("max-h-[inherit]");
+  });
+
   it("highlights valuable invasions at top and collapses common invasions by default", () => {
     usePreferencesStore.getState().resetPreferences();
 
