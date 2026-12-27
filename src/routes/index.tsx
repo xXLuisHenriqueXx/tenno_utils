@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Suspense, lazy, useCallback, useMemo, useRef, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
@@ -9,12 +9,15 @@ import {
   Minimize2,
   Moon,
   RefreshCw,
+  Search,
   Settings2,
   Sun,
   Volume2,
   VolumeX,
   WifiOff,
+  X,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { AdversaryTracker } from "./-components/AdversaryTracker";
 import { Alerts } from "./-components/Alerts";
@@ -45,6 +48,11 @@ import type { BaseSectionProps } from "./-components/section.types";
 import { ResetTimers, SyncStatusIndicator } from "@/components/domain";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import {
+  LAYOUT_PROFILES,
+  resolveVisibleSections,
+} from "@/data/layout-presets";
+import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts";
 import { usePreferences } from "@/hooks/usePreferences";
 import {
   WorldAlertRulesObserver,
@@ -106,6 +114,8 @@ function Home() {
   const copy = getUiCopy(prefs.language);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
+  const [quickSearch, setQuickSearch] = useState("");
+  const quickSearchRef = useRef<HTMLInputElement | null>(null);
 
   const {
     data: worldState,
@@ -132,30 +142,53 @@ function Home() {
   );
 
   const toggleGameplayMode = prefs.toggleGameplayMode;
+  const toggleSoundMuted = prefs.toggleSoundMuted;
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (event.key.toLowerCase() !== "g") return;
+  const handleFocusSearch = useCallback(() => {
+    quickSearchRef.current?.focus();
+    quickSearchRef.current?.select();
+  }, []);
 
-      const target = event.target as HTMLElement | null;
-      if (
-        target &&
-        (target.tagName === "INPUT" ||
-          target.tagName === "TEXTAREA" ||
-          target.tagName === "SELECT" ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+  const handleToggleCheatSheet = useCallback(() => {
+    setCheatSheetOpen((prev) => !prev);
+  }, []);
 
-      event.preventDefault();
-      toggleGameplayMode();
-    };
+  const handleToggleMute = useCallback(() => {
+    const nextMuted = !prefs.soundMuted;
+    toggleSoundMuted();
+    toast.info(
+      prefs.language === "pt"
+        ? nextMuted
+          ? "Alertas sonoros mutados (M)"
+          : "Alertas sonoros ativados (M)"
+        : nextMuted
+          ? "Alert sounds muted (M)"
+          : "Alert sounds unmuted (M)",
+    );
+  }, [prefs.soundMuted, prefs.language, toggleSoundMuted]);
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [toggleGameplayMode]);
+  const handleEscape = useCallback(() => {
+    if (cheatSheetOpen) {
+      setCheatSheetOpen(false);
+      return;
+    }
+    if (settingsOpen) {
+      setSettingsOpen(false);
+      return;
+    }
+    if (quickSearch.length > 0) {
+      setQuickSearch("");
+      quickSearchRef.current?.blur();
+    }
+  }, [cheatSheetOpen, settingsOpen, quickSearch]);
+
+  useGlobalShortcuts({
+    onToggleGameplay: toggleGameplayMode,
+    onFocusSearch: handleFocusSearch,
+    onToggleCheatSheet: handleToggleCheatSheet,
+    onToggleMute: handleToggleMute,
+    onEscape: handleEscape,
+  });
 
   const gameplayMode = prefs.gameplayMode;
   const compact = gameplayMode || prefs.density === "compact";
@@ -164,16 +197,27 @@ function Home() {
       ? copy.staleBanner
       : undefined;
 
-  const allVisibleSections = prefs.sectionOrder.filter(
-    (id) => !prefs.hiddenSections.includes(id),
+  const visibleSections = useMemo(
+    () =>
+      resolveVisibleSections({
+        sectionOrder: prefs.sectionOrder,
+        hiddenSections: prefs.hiddenSections,
+        pinnedSections: prefs.pinnedSections,
+        gameplayMode,
+        layoutProfile: prefs.layoutProfile,
+        quickSearchQuery: quickSearch,
+        sectionTitles: copy.sections,
+      }),
+    [
+      prefs.sectionOrder,
+      prefs.hiddenSections,
+      prefs.pinnedSections,
+      gameplayMode,
+      prefs.layoutProfile,
+      quickSearch,
+      copy.sections,
+    ],
   );
-  const pinnedVisibleSections = allVisibleSections.filter((id) =>
-    prefs.pinnedSections.includes(id),
-  );
-  const visibleSections =
-    gameplayMode && pinnedVisibleSections.length > 0
-      ? pinnedVisibleSections
-      : allVisibleSections;
 
   const renderSection = (id: SectionId) => {
     const isCollapsed = gameplayMode
@@ -534,6 +578,79 @@ function Home() {
           gameplayMode && "max-w-none gap-2.5 px-3 py-2.5",
         )}
       >
+        {/* Focus Layout Profile Switcher + Global Quick Search (/) */}
+        {!gameplayMode && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div
+              className="flex flex-wrap items-center gap-1.5"
+              role="group"
+              aria-label={
+                prefs.language === "pt"
+                  ? "Perfis de layout"
+                  : "Layout focus presets"
+              }
+            >
+              {LAYOUT_PROFILES.map((profile) => {
+                const active = prefs.layoutProfile === profile.id;
+                return (
+                  <button
+                    key={profile.id}
+                    type="button"
+                    onClick={() => prefs.setLayoutProfile(profile.id)}
+                    aria-pressed={active}
+                    className={cn(
+                      "inline-flex h-8 cursor-pointer items-center rounded-full border px-3 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                      active
+                        ? "border-primary/55 bg-primary/15 text-primary"
+                        : "border-border/80 bg-card/70 text-muted-foreground hover:bg-muted hover:text-foreground",
+                    )}
+                  >
+                    {prefs.language === "pt"
+                      ? profile.labelPt
+                      : profile.labelEn}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="relative w-full sm:w-64">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground"
+                aria-hidden="true"
+              />
+              <input
+                ref={quickSearchRef}
+                type="search"
+                value={quickSearch}
+                onChange={(e) => setQuickSearch(e.target.value)}
+                placeholder={
+                  prefs.language === "pt"
+                    ? "Busca rápida de painéis (/)"
+                    : "Quick filter cards (/)"
+                }
+                aria-label={
+                  prefs.language === "pt"
+                    ? "Busca rápida global"
+                    : "Global quick search"
+                }
+                className="h-8 w-full rounded-lg border border-input bg-card/80 pr-7 pl-8 text-xs text-foreground placeholder:text-muted-foreground outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+              {quickSearch.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setQuickSearch("")}
+                  aria-label={
+                    prefs.language === "pt" ? "Limpar busca" : "Clear search"
+                  }
+                  className="absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer text-muted-foreground hover:text-foreground"
+                >
+                  <X className="size-3.5" />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Compact UTC Reset Timers on smaller viewports */}
         {!gameplayMode && (
           <ResetTimers
