@@ -484,7 +484,7 @@ export function FarmWishlist({
           onSubmit={handleAddGoal}
           className="space-y-2 rounded-xl border border-primary/25 bg-primary/5 p-3"
         >
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 pr-1 pb-1 @xl/card:grid-cols-2">
             <input
               type="text"
               value={title}
@@ -618,7 +618,7 @@ export function FarmWishlist({
         <ScrollArea
           className={cn(displayedGoals.length > 3 && "max-h-[420px] pr-2")}
         >
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2 pr-1 pb-1 @xl/card:grid-cols-2">
             {displayedGoals.map((goal) => (
               <GoalCard
                 key={goal.id}

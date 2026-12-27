@@ -24,6 +24,7 @@ import {
   ProgressLabel,
   ProgressValue,
 } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNow } from "@/hooks/useNow";
 import { useWeeklyActivities } from "@/hooks/useWeeklyActivities";
@@ -414,12 +415,15 @@ export function WeeklyActivities({
           </Button>
         </div>
       ) : (
-        <div
-          className={cn(
-            "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3",
-            compact && "gap-1.5",
-          )}
+        <ScrollArea
+          className={cn("pr-1", compact && "max-h-[380px]")}
         >
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-2 pr-1 pb-1 @xl/card:grid-cols-2 @4xl/card:grid-cols-3",
+              compact && "gap-1.5",
+            )}
+          >
           {entries.map((entry, index) => {
             const { item, current, target, isCompleted, isHidden, percent } =
               entry;
@@ -605,7 +609,8 @@ export function WeeklyActivities({
               </div>
             );
           })}
-        </div>
+          </div>
+        </ScrollArea>
       )}
 
       <p className="text-xs text-muted-foreground">

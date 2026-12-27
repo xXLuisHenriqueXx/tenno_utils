@@ -255,6 +255,7 @@ export function exportUnifiedBackupJson(): string {
       language: prefs.language,
       density: prefs.density,
       gameplayMode: prefs.gameplayMode,
+      activeView: prefs.activeView,
       layoutProfile: prefs.layoutProfile,
       pollIntervalMs: prefs.pollIntervalMs,
       sectionOrder: prefs.sectionOrder,

@@ -74,6 +74,7 @@ describe("preferences schema migration and export/import", () => {
     expect(migrated.fissureFilters.omniaOnly).toBe(false);
     expect(migrated.themePreset).toBe("vitruvian");
     expect(migrated.gameplayMode).toBe(false);
+    expect(migrated.activeView).toBe("live");
     expect(migrated.pinnedSections.length).toBeGreaterThan(0);
   });
 

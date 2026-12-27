@@ -207,6 +207,10 @@ export function CheatSheetDialog({
           </span>
           <div className="flex flex-wrap items-center gap-2">
             <span>
+              <kbd className="rounded border border-border px-1 font-mono text-[10px]">1-3</kbd>{" "}
+              {isPt ? "Abas" : "Views"}
+            </span>
+            <span>
               <kbd className="rounded border border-border px-1 font-mono text-[10px]">G</kbd>{" "}
               Gameplay
             </span>

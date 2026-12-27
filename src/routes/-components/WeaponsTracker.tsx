@@ -496,7 +496,7 @@ export function WeaponsTracker({
           className={cn("pr-1", compact ? "max-h-[300px]" : "max-h-[420px]")}
         >
           <div className="flex flex-col gap-2 pr-1 pb-1.5">
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-2 @xl/card:grid-cols-2">
               {displayedWeapons.map(renderWeaponCard)}
             </div>
 

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import type { DashboardView } from "@/stores/preferences.store";
 
 export interface GlobalShortcutsHandlers {
   onToggleGameplay: () => void;
@@ -6,6 +7,7 @@ export interface GlobalShortcutsHandlers {
   onToggleCheatSheet: () => void;
   onToggleMute: () => void;
   onEscape: () => void;
+  onSelectView?: (view: DashboardView) => void;
 }
 
 export function isEditableElement(target: EventTarget | null): boolean {
@@ -22,6 +24,7 @@ export function isEditableElement(target: EventTarget | null): boolean {
 
 /**
  * Registers global second-screen keyboard shortcuts:
+ * - `1` / `2` / `3`: Switch primary dashboard views (Live / Endgame / Progress)
  * - `G`: Toggle Gameplay Mode
  * - `/`: Focus global quick search
  * - `?`: Toggle Quick Cheat Sheet modal
@@ -37,6 +40,7 @@ export function useGlobalShortcuts(handlers: GlobalShortcutsHandlers): void {
     onToggleCheatSheet,
     onToggleMute,
     onEscape,
+    onSelectView,
   } = handlers;
 
   useEffect(() => {
@@ -50,6 +54,24 @@ export function useGlobalShortcuts(handlers: GlobalShortcutsHandlers): void {
 
       if (isEditableElement(event.target)) {
         return;
+      }
+
+      if (onSelectView) {
+        if (event.key === "1") {
+          event.preventDefault();
+          onSelectView("live");
+          return;
+        }
+        if (event.key === "2") {
+          event.preventDefault();
+          onSelectView("endgame");
+          return;
+        }
+        if (event.key === "3") {
+          event.preventDefault();
+          onSelectView("progress");
+          return;
+        }
       }
 
       const lower = event.key.toLowerCase();
@@ -86,5 +108,6 @@ export function useGlobalShortcuts(handlers: GlobalShortcutsHandlers): void {
     onToggleCheatSheet,
     onToggleMute,
     onEscape,
+    onSelectView,
   ]);
 }
