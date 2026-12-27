@@ -1,12 +1,18 @@
 import { z } from "zod";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import { HELMINTH_WARFRAME_IDS } from "@/data/helminth";
 import {
   MAX_MASTERY_RANK,
   MIN_MASTERY_RANK,
   clampMasteryRank,
 } from "@/utils/masteryRank";
+
+const STABLE_ID_RE = /^[a-z0-9][a-z0-9_-]{0,79}$/;
+
+function normalizeWarframeId(raw: string): string | null {
+  const cleaned = raw.trim().toLowerCase();
+  return STABLE_ID_RE.test(cleaned) ? cleaned : null;
+}
 
 export const TENNO_PROFILE_STORAGE_KEY = "tenno_utils_profile_v1";
 export const TENNO_PROFILE_SCHEMA_VERSION = 1;
@@ -118,7 +124,9 @@ export function normalizeTennoProfile(raw: unknown): TennoProfileData {
 
   const cleanSubsumed = [
     ...new Set(
-      parsed.subsumedWarframes.filter((id) => HELMINTH_WARFRAME_IDS.has(id)),
+      parsed.subsumedWarframes
+        .map(normalizeWarframeId)
+        .filter((id): id is string => id !== null),
     ),
   ];
 
@@ -329,12 +337,13 @@ export const useTennoProfileStore = create<TennoProfileStore>()(
 
       toggleSubsumedWarframe: (warframeId) =>
         set((state) => {
-          if (!HELMINTH_WARFRAME_IDS.has(warframeId)) return state;
-          const exists = state.subsumedWarframes.includes(warframeId);
+          const normalized = normalizeWarframeId(warframeId);
+          if (!normalized) return state;
+          const exists = state.subsumedWarframes.includes(normalized);
           return {
             subsumedWarframes: exists
-              ? state.subsumedWarframes.filter((id) => id !== warframeId)
-              : [...state.subsumedWarframes, warframeId],
+              ? state.subsumedWarframes.filter((id) => id !== normalized)
+              : [...state.subsumedWarframes, normalized],
           };
         }),
 

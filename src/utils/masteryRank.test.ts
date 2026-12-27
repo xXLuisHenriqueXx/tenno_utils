@@ -90,27 +90,30 @@ describe("tennoProfile store (wishlist & helminth)", () => {
     expect(getWishlistGoalProgress(doneGoal).isCompleted).toBe(true);
   });
 
-  it("tracks Helminth subsumes and ignores unknown warframe IDs", () => {
+  it("tracks Helminth subsumes including dynamic WFCD slugs and ignores invalid IDs", () => {
     const store = useTennoProfileStore.getState();
     expect(HELMINTH_WARFRAMES.length).toBeGreaterThanOrEqual(55);
 
     store.toggleSubsumedWarframe("rhino");
     store.toggleSubsumedWarframe("grendel");
-    store.toggleSubsumedWarframe("invalid-warframe");
+    store.toggleSubsumedWarframe("oraxia");
+    store.toggleSubsumedWarframe("bad id with spaces!");
 
     expect(useTennoProfileStore.getState().subsumedWarframes).toEqual([
       "rhino",
       "grendel",
+      "oraxia",
     ]);
 
     store.toggleSubsumedWarframe("rhino");
     expect(useTennoProfileStore.getState().subsumedWarframes).toEqual([
       "grendel",
+      "oraxia",
     ]);
 
     const normalized = normalizeTennoProfile({
       masteryRank: 32,
-      subsumedWarframes: ["rhino", "rhino", "fake"],
+      subsumedWarframes: ["rhino", "rhino", "invalid id!"],
     });
     expect(normalized.masteryRank).toBe(32);
     expect(normalized.subsumedWarframes).toEqual(["rhino"]);
