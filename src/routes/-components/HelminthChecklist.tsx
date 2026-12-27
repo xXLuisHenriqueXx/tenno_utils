@@ -175,7 +175,7 @@ export function HelminthChecklist({
         <ScrollArea
           className={cn("pr-1", compact ? "max-h-[260px]" : "max-h-[340px]")}
         >
-          <div className="grid grid-cols-2 gap-1.5 pr-1 pb-1 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-1.5 pr-1 pb-1 @sm/card:grid-cols-2 @xl/card:grid-cols-3">
             {filtered.map((wf) => {
               const consumed = subsumedSet.has(wf.id);
               return (

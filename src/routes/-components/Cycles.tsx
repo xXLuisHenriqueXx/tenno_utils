@@ -28,6 +28,7 @@ interface CyclesProps extends BaseSectionProps {
   cetus: CetusCycle | null;
   duviri: DuviriCycle | null;
   zariman: ZarimanCycle | null;
+  variant?: "card" | "strip";
 }
 
 function getCycleTone(state?: string) {
@@ -35,7 +36,12 @@ function getCycleTone(state?: string) {
   if (lower === "day" || lower === "fass" || lower === "joy") {
     return { tone: "day" as const, icon: <Sun className="size-3" /> };
   }
-  if (lower === "night" || lower === "vome" || lower === "sorrow" || lower === "fear") {
+  if (
+    lower === "night" ||
+    lower === "vome" ||
+    lower === "sorrow" ||
+    lower === "fear"
+  ) {
     return { tone: "night" as const, icon: <Moon className="size-3" /> };
   }
   if (lower === "warm" || lower === "anger") {
@@ -47,21 +53,21 @@ function getCycleTone(state?: string) {
   return { tone: "info" as const, icon: undefined };
 }
 
-function CyclesSkeleton() {
+function CyclesSkeleton({ strip }: { strip?: boolean }) {
   return (
-    <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
+    <div
+      className={cn(
+        "grid gap-2",
+        strip
+          ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
+          : "grid-cols-1 @xs/card:grid-cols-2 @lg/card:grid-cols-3",
+      )}
+    >
       {Array.from({ length: 6 }).map((_, i) => (
-        <div
+        <Skeleton
           key={i}
-          className="flex flex-col gap-2 rounded-xl border border-border/80 bg-surface-elevated/40 p-3"
-        >
-          <div className="flex items-center gap-2">
-            <Skeleton className="size-5 rounded-md" />
-            <Skeleton className="h-4 w-20" />
-          </div>
-          <Skeleton className="h-5 w-16 rounded-full" />
-          <Skeleton className="h-5 w-24 rounded-full" />
-        </div>
+          className={cn("w-full rounded-xl", strip ? "h-[68px]" : "h-24")}
+        />
       ))}
     </div>
   );
@@ -76,6 +82,7 @@ export function Cycles({
   zariman,
   language,
   compact,
+  variant = "card",
   ...sectionProps
 }: CyclesProps) {
   const copy = getUiCopy(language);
@@ -147,6 +154,71 @@ export function Cycles({
 
   const hasAny = items.some((item) => Boolean(item.state || item.expiry));
 
+  // Compact horizontal telemetry strip for top of Live view
+  if (variant === "strip") {
+    if (sectionProps.isLoading) {
+      return <CyclesSkeleton strip />;
+    }
+
+    if (!hasAny) {
+      return null;
+    }
+
+    return (
+      <section
+        id="section-cycles"
+        aria-label={copy.sections.cycles}
+        className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6"
+      >
+        {items.map((cycle) => {
+          const visual = getCycleTone(cycle.state);
+          return (
+            <div
+              key={cycle.id}
+              className="relative flex flex-col justify-between gap-1.5 overflow-hidden rounded-xl border border-border/80 bg-card px-3 pt-2.5 pb-3 transition-colors duration-150 hover:border-border"
+            >
+              <div className="flex items-center justify-between gap-1.5">
+                <span className="truncate text-xs font-medium text-foreground">
+                  {cycle.name}
+                </span>
+                <StatusBadge
+                  label={cycle.state ?? copy.unknown}
+                  tone={visual.tone}
+                  icon={visual.icon}
+                  className="h-5 px-1.5 py-0 text-[10px]"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-[10px] text-muted-foreground">
+                  {cycle.subtitle}
+                </span>
+                <Countdown
+                  target={cycle.expiry}
+                  language={language}
+                  size="sm"
+                  showIcon={false}
+                  className="border-transparent bg-transparent px-0 py-0 text-[11px]"
+                />
+              </div>
+
+              <div className="absolute inset-x-0 bottom-0">
+                <CycleProgressBar
+                  cycleId={cycle.id}
+                  state={cycle.state}
+                  activation={cycle.activation}
+                  expiry={cycle.expiry}
+                  tone={visual.tone}
+                  className="h-[3px] rounded-none bg-muted/50"
+                />
+              </div>
+            </div>
+          );
+        })}
+      </section>
+    );
+  }
+
   return (
     <SectionCard
       id="section-cycles"
@@ -162,7 +234,7 @@ export function Cycles({
     >
       <div
         className={cn(
-          "grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3",
+          "grid grid-cols-1 gap-2 @xs/card:grid-cols-2 @lg/card:grid-cols-3",
           compact && "gap-1.5",
         )}
       >
@@ -173,20 +245,20 @@ export function Cycles({
             <div
               key={cycle.id}
               className={cn(
-                "flex flex-col justify-between gap-2 rounded-xl border border-border/80 bg-surface-elevated/55 transition-colors hover:border-primary/30",
+                "flex flex-col justify-between gap-2 rounded-lg bg-surface-elevated/50 transition-colors duration-150 hover:bg-surface-elevated/80",
                 compact ? "p-2.5" : "p-3",
               )}
             >
-              <div className="flex items-center gap-2 min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
                 <GameIcon
                   src={cycle.icon}
                   alt={cycle.name}
                   size="sm"
                   fallbackIcon={Compass}
-                  tintClassName="bg-primary"
+                  tintClassName="bg-muted-foreground"
                 />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">
+                  <p className="truncate text-xs font-semibold text-foreground sm:text-sm">
                     {cycle.name}
                   </p>
                   {!compact && (
