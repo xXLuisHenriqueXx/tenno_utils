@@ -15,6 +15,8 @@ export const SECTION_IDS = [
   "voidTrader",
   "steelPath",
   "duviriCircuit",
+  "farmWishlist",
+  "helminth",
   "alerts",
   "invasions",
   "sortie",
