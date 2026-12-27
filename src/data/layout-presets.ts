@@ -64,6 +64,7 @@ export const SECTION_SEARCH_KEYWORDS: Record<SectionId, string> = {
   trade: "trade platina platinum warframe market venda compra sell buy",
   adversary: "adversary lich kuva sister parvos requiem oull technocyte coda antivirus",
   helminth: "helminth subsume warframes habilidades abilities",
+  weaponsTracker: "weapons armas primary secondary melee partes parts blueprint farm",
   alerts: "alerts alertas",
   invasions: "invasions invasoes catalyst catalisador reactor reator forma exilus wraith vandal fieldron",
   sortie: "sortie incursao diaria",
