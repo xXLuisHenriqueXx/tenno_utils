@@ -70,6 +70,9 @@ export const UI_COPY = {
     },
     nav: {
       overview: "Início",
+      live: "Ao Vivo",
+      endgame: "Endgame",
+      progress: "Progresso",
       fissures: "Fissuras",
       missions: "Missões",
       world: "Mundo",
@@ -249,6 +252,9 @@ export const UI_COPY = {
     },
     nav: {
       overview: "Home",
+      live: "Live",
+      endgame: "Endgame",
+      progress: "Progress",
       fissures: "Fissures",
       missions: "Missions",
       world: "World",
