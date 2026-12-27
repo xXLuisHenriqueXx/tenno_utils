@@ -16,6 +16,8 @@ export const SECTION_IDS = [
   "steelPath",
   "duviriCircuit",
   "farmWishlist",
+  "foundry",
+  "adversary",
   "helminth",
   "alerts",
   "invasions",

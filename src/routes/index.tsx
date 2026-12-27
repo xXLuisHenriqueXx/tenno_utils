@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   AlertTriangle,
+  BookOpen,
   Gamepad2,
   Globe,
   Maximize2,
@@ -15,15 +16,21 @@ import {
   WifiOff,
 } from "lucide-react";
 
+import { AdversaryTracker } from "./-components/AdversaryTracker";
 import { Alerts } from "./-components/Alerts";
 import { Arbitration } from "./-components/Arbitration";
 import { ArchonHunts } from "./-components/ArchonHunts";
+import { CheatSheetDialog } from "./-components/CheatSheetDialog";
 import { Cycles } from "./-components/Cycles";
 import { DuviriCircuit } from "./-components/DuviriCircuit";
 import { Events } from "./-components/Events";
 import { FarmWishlist } from "./-components/FarmWishlist";
 import { Fissures } from "./-components/Fissures";
 import { Footer } from "./-components/Footer";
+import {
+  FoundryAlertsObserver,
+  FoundryTracker,
+} from "./-components/FoundryTracker";
 import { HelminthChecklist } from "./-components/HelminthChecklist";
 import { Invasions } from "./-components/Invasions";
 import { MobileNav } from "./-components/MobileNav";
@@ -96,6 +103,7 @@ function Home() {
   const mrCaps = getMasteryRankDailyCaps(masteryRank);
   const copy = getUiCopy(prefs.language);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [cheatSheetOpen, setCheatSheetOpen] = useState(false);
 
   const {
     data: worldState,
@@ -227,6 +235,10 @@ function Home() {
         );
       case "farmWishlist":
         return <FarmWishlist {...shared} />;
+      case "foundry":
+        return <FoundryTracker {...shared} />;
+      case "adversary":
+        return <AdversaryTracker {...shared} />;
       case "helminth":
         return <HelminthChecklist {...shared} />;
       case "archimedeas":
@@ -358,6 +370,21 @@ function Home() {
 
             {!gameplayMode && (
               <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setCheatSheetOpen(true)}
+                  aria-label="Cheat Sheet (?)"
+                  title="Cheat Sheet (?)"
+                  className="min-h-[34px]"
+                >
+                  <BookOpen className="size-3.5 text-gold" aria-hidden="true" />
+                  <span className="hidden xl:inline">Cheat Sheet</span>
+                  <kbd className="hidden rounded border border-current/25 px-1 font-mono text-[10px] opacity-75 lg:inline">
+                    ?
+                  </kbd>
+                </Button>
+
                 <WatchlistPopover
                   matches={watchlistMatches}
                   favoritesCount={prefs.favorites.length}
@@ -584,6 +611,18 @@ function Home() {
         alertRules={prefs.alertRules}
         notificationsEnabled={prefs.notificationsEnabled}
         soundMuted={prefs.soundMuted}
+        language={prefs.language}
+      />
+
+      <FoundryAlertsObserver
+        notificationsEnabled={prefs.notificationsEnabled}
+        soundMuted={prefs.soundMuted}
+        language={prefs.language}
+      />
+
+      <CheatSheetDialog
+        open={cheatSheetOpen}
+        onOpenChange={setCheatSheetOpen}
         language={prefs.language}
       />
 
