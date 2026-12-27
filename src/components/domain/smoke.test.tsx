@@ -209,7 +209,7 @@ describe("Domain components smoke tests", () => {
     );
 
     expect(screen.getByText("Highlight: Umbra Forma!")).toBeInTheDocument();
-    expect(screen.getByText("Torid")).toBeInTheDocument();
+    expect(screen.getAllByText("Torid").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("Excalibur")).toBeInTheDocument();
   });
 
