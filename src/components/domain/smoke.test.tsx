@@ -2,10 +2,12 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { Countdown, GameIcon, SectionCard } from "@/components/domain";
 import { computeCycleRemainingPercent } from "@/components/domain/CycleProgressBar";
+import { Cycles } from "@/routes/-components/Cycles";
 import { DuviriCircuit } from "@/routes/-components/DuviriCircuit";
 import { Fissures } from "@/routes/-components/Fissures";
 import { Invasions } from "@/routes/-components/Invasions";
 import { SteelPath } from "@/routes/-components/SteelPath";
+import { VendorsSummary } from "@/routes/-components/VendorsSummary";
 import { usePreferencesStore } from "@/stores/preferences.store";
 
 describe("Domain components smoke tests", () => {
@@ -99,9 +101,60 @@ describe("Domain components smoke tests", () => {
     expect(screen.getByText("Hepit")).toBeInTheDocument();
     expect(screen.getByText("Apollo")).toBeInTheDocument();
 
+    fireEvent.click(
+      screen.getByRole("button", { name: /Relic and mission filters/i }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Axi" }));
     expect(screen.queryByText("Hepit")).not.toBeInTheDocument();
     expect(screen.getByText("Apollo")).toBeInTheDocument();
+  });
+
+  it("renders Cycles in horizontal strip mode and compact VendorsSummary", () => {
+    const expiry = new Date(Date.now() + 3600_000).toISOString();
+
+    render(
+      <div>
+        <Cycles
+          open
+          onOpenChange={() => {}}
+          compact={false}
+          language="en"
+          variant="strip"
+          cetus={{ state: "day", isDay: true, expiry }}
+          vallis={{ state: "cold", isWarm: false, expiry }}
+          cambion={{ state: "fass", expiry }}
+          duviri={{ state: "joy", expiry, choices: [] }}
+          zariman={{ state: "grineer", expiry }}
+          earth={{ state: "day", isDay: true, expiry }}
+        />
+        <VendorsSummary
+          open
+          onOpenChange={() => {}}
+          compact={false}
+          language="en"
+          voidTrader={{
+            isActive: false,
+            character: "Baro Ki'Teer",
+            location: "Larunda Relay (Mercury)",
+            activation: expiry,
+            expiry,
+            inventory: [],
+          }}
+          steelPath={{
+            expiry,
+            currentReward: { name: "Umbra Forma Blueprint", cost: 150 },
+            evergreens: [],
+            rotation: [],
+          }}
+          vaultTrader={null}
+        />
+      </div>,
+    );
+
+    expect(screen.getByText("Cetus")).toBeInTheDocument();
+    expect(screen.getByText("Orb Vallis")).toBeInTheDocument();
+    expect(screen.getByText("Baro Ki'Teer")).toBeInTheDocument();
+    expect(screen.getByText("Umbra Forma Blueprint")).toBeInTheDocument();
   });
 
   it("renders high-volume Void Fissures (35 items) inside a scrollable viewport without dropping items", () => {

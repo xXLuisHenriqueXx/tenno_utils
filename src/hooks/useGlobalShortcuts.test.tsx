@@ -10,6 +10,7 @@ function ShortcutHarness(props: {
   onToggleCheatSheet: () => void;
   onToggleMute: () => void;
   onEscape: () => void;
+  onSelectView?: (view: "live" | "endgame" | "progress") => void;
 }) {
   useGlobalShortcuts(props);
   return (
@@ -29,16 +30,23 @@ describe("useGlobalShortcuts", () => {
       onToggleCheatSheet: vi.fn(),
       onToggleMute: vi.fn(),
       onEscape: vi.fn(),
+      onSelectView: vi.fn(),
     };
 
     render(<ShortcutHarness {...handlers} />);
 
+    fireEvent.keyDown(window, { key: "1" });
+    fireEvent.keyDown(window, { key: "2" });
+    fireEvent.keyDown(window, { key: "3" });
     fireEvent.keyDown(window, { key: "g" });
     fireEvent.keyDown(window, { key: "/" });
     fireEvent.keyDown(window, { key: "?" });
     fireEvent.keyDown(window, { key: "M" });
     fireEvent.keyDown(window, { key: "Escape" });
 
+    expect(handlers.onSelectView).toHaveBeenNthCalledWith(1, "live");
+    expect(handlers.onSelectView).toHaveBeenNthCalledWith(2, "endgame");
+    expect(handlers.onSelectView).toHaveBeenNthCalledWith(3, "progress");
     expect(handlers.onToggleGameplay).toHaveBeenCalledTimes(1);
     expect(handlers.onFocusSearch).toHaveBeenCalledTimes(1);
     expect(handlers.onToggleCheatSheet).toHaveBeenCalledTimes(1);
@@ -53,6 +61,7 @@ describe("useGlobalShortcuts", () => {
       onToggleCheatSheet: vi.fn(),
       onToggleMute: vi.fn(),
       onEscape: vi.fn(),
+      onSelectView: vi.fn(),
     };
 
     render(<ShortcutHarness {...handlers} />);
@@ -60,12 +69,15 @@ describe("useGlobalShortcuts", () => {
     const input = screen.getByLabelText("Search input");
     const textarea = screen.getByLabelText("Notes textarea");
 
+    fireEvent.keyDown(input, { key: "1" });
+    fireEvent.keyDown(input, { key: "2" });
     fireEvent.keyDown(input, { key: "g" });
     fireEvent.keyDown(input, { key: "/" });
     fireEvent.keyDown(input, { key: "?" });
     fireEvent.keyDown(input, { key: "m" });
     fireEvent.keyDown(textarea, { key: "g" });
 
+    expect(handlers.onSelectView).not.toHaveBeenCalled();
     expect(handlers.onToggleGameplay).not.toHaveBeenCalled();
     expect(handlers.onFocusSearch).not.toHaveBeenCalled();
     expect(handlers.onToggleCheatSheet).not.toHaveBeenCalled();
