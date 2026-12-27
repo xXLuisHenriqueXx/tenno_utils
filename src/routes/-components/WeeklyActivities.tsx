@@ -24,16 +24,19 @@ import {
   ProgressLabel,
   ProgressValue,
 } from "@/components/ui/progress";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useNow } from "@/hooks/useNow";
 import { useWeeklyActivities } from "@/hooks/useWeeklyActivities";
 import { getUiCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
+import { useTennoProfileStore } from "@/stores/tennoProfile.store";
 import type {
   ChecklistKind,
   ChecklistPeriod,
 } from "@/types/weeklyActivities.types";
+import { getMasteryRankDailyCaps } from "@/utils/masteryRank";
 import {
   getNextDailyResetUtc,
   getNextWeeklyResetUtc,
@@ -100,6 +103,19 @@ export function WeeklyActivities({
 
   const summary = activePeriod === "daily" ? daily : weekly;
   const entries = customizing ? summary.allEntries : summary.visibleEntries;
+  const masteryRank = useTennoProfileStore((s) => s.masteryRank);
+  const mrCaps = getMasteryRankDailyCaps(masteryRank);
+  const locale = isPt ? "pt-BR" : "en-US";
+
+  const getDailyCapBadge = (itemId: string): string | null => {
+    if (itemId === "daily-syndicate-standing") {
+      return `${mrCaps.standingCap.toLocaleString(locale)} Standing`;
+    }
+    if (itemId === "daily-focus-cap") {
+      return `${mrCaps.focusCap.toLocaleString(locale)} ${isPt ? "Foco" : "Focus"}`;
+    }
+    return null;
+  };
 
   const handleAddCustom = (event: React.FormEvent) => {
     event.preventDefault();
@@ -238,6 +254,35 @@ export function WeeklyActivities({
         <ProgressValue />
       </Progress>
 
+      {/* Mastery Rank Daily Caps Reference Strip */}
+      {activePeriod === "daily" && (
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <Badge variant="gold" className="font-mono text-[10px]">
+            {mrCaps.label}
+          </Badge>
+          <span>
+            Standing:{" "}
+            <strong className="font-mono text-foreground tabular-nums">
+              {mrCaps.standingCap.toLocaleString(locale)}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            {isPt ? "Foco" : "Focus"}:{" "}
+            <strong className="font-mono text-foreground tabular-nums">
+              {mrCaps.focusCap.toLocaleString(locale)}
+            </strong>
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            Trades:{" "}
+            <strong className="font-mono text-foreground tabular-nums">
+              {mrCaps.tradesCap}
+            </strong>
+          </span>
+        </div>
+      )}
+
       {/* Customization Panel */}
       {customizing && (
         <div className="space-y-3 rounded-xl border border-primary/25 bg-primary/5 p-3">
@@ -370,16 +415,20 @@ export function WeeklyActivities({
           </Button>
         </div>
       ) : (
-        <div
-          className={cn(
-            "grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3",
-            compact && "gap-1.5",
-          )}
+        <ScrollArea
+          className={cn("pr-1", compact && "max-h-[380px]")}
         >
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-2 pr-1 pb-1 @xl/card:grid-cols-2 @4xl/card:grid-cols-3",
+              compact && "gap-1.5",
+            )}
+          >
           {entries.map((entry, index) => {
             const { item, current, target, isCompleted, isHidden, percent } =
               entry;
             const isCounter = item.kind === "counter" && target > 1;
+            const mrCapBadge = getDailyCapBadge(item.id);
 
             return (
               <div
@@ -415,6 +464,14 @@ export function WeeklyActivities({
                       >
                         {item.title}
                       </p>
+                      {mrCapBadge && (
+                        <Badge
+                          variant="gold"
+                          className="h-4 px-1.5 py-0 font-mono text-[10px] tabular-nums"
+                        >
+                          {mrCapBadge}
+                        </Badge>
+                      )}
                       {item.isCustom && (
                         <Badge
                           variant="cyan"
@@ -552,7 +609,8 @@ export function WeeklyActivities({
               </div>
             );
           })}
-        </div>
+          </div>
+        </ScrollArea>
       )}
 
       <p className="text-xs text-muted-foreground">

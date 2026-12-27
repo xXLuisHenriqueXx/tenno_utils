@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { FilterX, Sparkles, Swords, Zap } from "lucide-react";
+import { FilterX, SlidersHorizontal, Sparkles, Swords, Zap } from "lucide-react";
 import {
   Countdown,
   FactionBadge,
@@ -11,6 +11,11 @@ import {
 } from "@/components/domain";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -41,10 +46,10 @@ interface FissuresProps extends BaseSectionProps {
 function FissuresSkeleton() {
   return (
     <div className="space-y-3">
-      <Skeleton className="h-10 w-full rounded-xl" />
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+      <Skeleton className="h-9 w-full rounded-lg" />
+      <div className="grid grid-cols-1 gap-2 @lg/card:grid-cols-2">
         {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-xl" />
+          <Skeleton key={i} className="h-16 w-full rounded-lg" />
         ))}
       </div>
     </div>
@@ -58,6 +63,7 @@ export function Fissures({
   ...sectionProps
 }: FissuresProps) {
   const copy = getUiCopy(language);
+  const isPt = language === "pt";
   const filters = usePreferencesStore((s) => s.fissureFilters);
   const setFissureDifficulty = usePreferencesStore(
     (s) => s.setFissureDifficulty,
@@ -107,11 +113,13 @@ export function Fissures({
     [data, filters],
   );
 
+  const popoverFilterCount =
+    filters.tiers.length + filters.missionTypes.length;
+
   const hasActiveFilters =
     filters.difficulty !== "all" ||
     filters.includeStorms ||
-    filters.tiers.length > 0 ||
-    filters.missionTypes.length > 0 ||
+    popoverFilterCount > 0 ||
     filters.fastFarmOnly ||
     filters.omniaOnly;
 
@@ -139,7 +147,7 @@ export function Fissures({
       skeleton={<FissuresSkeleton />}
       {...sectionProps}
     >
-      {/* Difficulty Tabs + Quick Toggles (Omnia, Fast Farm, Void Storm) */}
+      {/* Consolidated Single-Row Filter Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Tabs
           value={filters.difficulty}
@@ -161,14 +169,7 @@ export function Fissures({
               </span>
             </TabsTrigger>
             <TabsTrigger value="steelPath">
-              <GameIcon
-                src={WARFRAME_ICONS.activities.steelPath}
-                alt="Steel Path"
-                size="xs"
-                tintClassName="bg-current"
-                fallbackIcon={Swords}
-              />
-              <span>{copy.fissures.steelPath}</span>
+              <span>SP</span>
               <span className="text-[11px] opacity-70 tabular-nums">
                 {counts.steelPath}
               </span>
@@ -177,32 +178,32 @@ export function Fissures({
         </Tabs>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* Fast Farm preset toggle */}
+          {/* Fast Farm preset */}
           <button
             type="button"
             onClick={toggleFissureFastFarm}
             aria-pressed={filters.fastFarmOnly}
             className={cn(
-              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
               filters.fastFarmOnly
-                ? "border-gold/50 bg-gold/18 text-gold"
-                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-gold/45 bg-gold/14 text-gold"
+                : "border-transparent bg-surface-elevated/60 text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
             )}
           >
             <Zap className="size-3" aria-hidden="true" />
             <span>{copy.fissures.fastFarm}</span>
           </button>
 
-          {/* Dedicated Omnia Fissures toggle */}
+          {/* Omnia toggle */}
           <button
             type="button"
             onClick={toggleFissureOmniaOnly}
             aria-pressed={filters.omniaOnly}
             className={cn(
-              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
               filters.omniaOnly
-                ? "border-void/55 bg-void/18 text-void"
-                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-void/45 bg-void/16 text-void"
+                : "border-transparent bg-surface-elevated/60 text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
             )}
           >
             <Sparkles className="size-3" aria-hidden="true" />
@@ -218,109 +219,144 @@ export function Fissures({
             onClick={toggleFissureStorms}
             aria-pressed={filters.includeStorms}
             className={cn(
-              "inline-flex min-h-[30px] cursor-pointer items-center gap-1 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+              "inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
               filters.includeStorms
-                ? "border-cyan/50 bg-cyan/15 text-cyan"
-                : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                ? "border-cyan/45 bg-cyan/14 text-cyan"
+                : "border-transparent bg-surface-elevated/60 text-muted-foreground hover:bg-surface-elevated hover:text-foreground",
             )}
           >
-            <GameIcon
-              src={WARFRAME_ICONS.activities.archwing}
-              alt=""
-              size="xs"
-              tintClassName="bg-current"
-              fallbackIcon={Sparkles}
-            />
             <span>{copy.fissures.voidStorm}</span>
             <span className="text-[10px] opacity-75 tabular-nums">
               {counts.storms}
             </span>
           </button>
-        </div>
-      </div>
 
-      {/* Relic tier filters */}
-      <div
-        className="flex flex-wrap items-center gap-1.5"
-        role="group"
-        aria-label={copy.fissures.allTiers}
-      >
-        {RELIC_TIERS.map((tier) => {
-          const active = filters.tiers.includes(tier);
-          return (
-            <button
-              key={tier}
-              type="button"
-              onClick={() => toggleFissureTier(tier)}
-              aria-pressed={active}
+          {/* Consolidated Relic Era & Mission Type Popover */}
+          <Popover>
+            <PopoverTrigger
+              aria-label={isPt ? "Filtros de relíquia e missão" : "Relic and mission filters"}
               className={cn(
-                "inline-flex min-h-[30px] cursor-pointer items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                active
-                  ? "border-void/55 bg-void/18 text-void"
-                  : "border-border bg-muted/40 text-muted-foreground hover:bg-muted hover:text-foreground",
+                "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
+                popoverFilterCount > 0
+                  ? "border-primary/45 bg-primary/14 text-primary"
+                  : "border-border/80 bg-surface-elevated/60 text-foreground hover:bg-surface-elevated",
               )}
             >
-              <GameIcon
-                src={resolveFissureIcon(tier)}
-                alt=""
-                size="xs"
-                fallbackIcon={Sparkles}
-              />
-              <span>{tier}</span>
-            </button>
-          );
-        })}
+              <SlidersHorizontal className="size-3" aria-hidden="true" />
+              <span>{isPt ? "Filtros" : "Filters"}</span>
+              {popoverFilterCount > 0 && (
+                <span className="rounded bg-primary/25 px-1 font-mono text-[10px] tabular-nums">
+                  {popoverFilterCount}
+                </span>
+              )}
+            </PopoverTrigger>
 
-        {hasActiveFilters && (
-          <Button
-            variant="ghost"
-            size="xs"
-            onClick={resetFissureFilters}
-            className="text-muted-foreground"
-          >
-            <FilterX className="size-3.5" />
-            {copy.clearFilters}
-          </Button>
-        )}
+            <PopoverContent align="end" className="w-80 space-y-3 p-3.5">
+              {/* Relic Tiers */}
+              <div className="space-y-1.5">
+                <p className="text-xs font-medium text-foreground">
+                  {isPt ? "Era da Relíquia" : "Relic Tier"}
+                </p>
+                <div
+                  className="flex flex-wrap gap-1.5"
+                  role="group"
+                  aria-label={copy.fissures.allTiers}
+                >
+                  {RELIC_TIERS.map((tier) => {
+                    const active = filters.tiers.includes(tier);
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => toggleFissureTier(tier)}
+                        aria-pressed={active}
+                        className={cn(
+                          "inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors",
+                          active
+                            ? "border-primary/50 bg-primary/15 text-primary"
+                            : "border-border/70 bg-surface-elevated/50 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        <GameIcon
+                          src={resolveFissureIcon(tier)}
+                          alt=""
+                          size="xs"
+                          fallbackIcon={Sparkles}
+                        />
+                        <span>{tier}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Mission Types */}
+              <div className="space-y-1.5 border-t border-border/60 pt-2.5">
+                <p className="text-xs font-medium text-foreground">
+                  {copy.fissures.missionTypes}
+                </p>
+                <div
+                  className="flex flex-wrap gap-1"
+                  role="group"
+                  aria-label={copy.fissures.missionTypes}
+                >
+                  {FISSURE_MISSION_TYPES.map((mission) => {
+                    const active = filters.missionTypes.includes(mission);
+                    return (
+                      <button
+                        key={mission}
+                        type="button"
+                        onClick={() => toggleFissureMissionType(mission)}
+                        aria-pressed={active}
+                        className={cn(
+                          "inline-flex h-6 cursor-pointer items-center rounded-md border px-2 text-[11px] font-medium transition-colors",
+                          active
+                            ? "border-primary/50 bg-primary/15 text-primary"
+                            : "border-border/70 bg-surface-elevated/40 text-muted-foreground hover:text-foreground",
+                        )}
+                      >
+                        {mission}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {hasActiveFilters && (
+                <div className="border-t border-border/60 pt-2">
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={resetFissureFilters}
+                    className="w-full text-muted-foreground"
+                  >
+                    <FilterX className="size-3.5" />
+                    {copy.clearFilters}
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+
+          {hasActiveFilters && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              onClick={resetFissureFilters}
+              aria-label={copy.clearFilters}
+              title={copy.clearFilters}
+              className="text-muted-foreground"
+            >
+              <FilterX className="size-3.5" />
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Mission type quick filters */}
-      {!compact && (
-        <div
-          className="flex flex-wrap items-center gap-1"
-          role="group"
-          aria-label={copy.fissures.missionTypes}
-        >
-          {FISSURE_MISSION_TYPES.map((mission) => {
-            const active = filters.missionTypes.includes(mission);
-            return (
-              <button
-                key={mission}
-                type="button"
-                onClick={() => toggleFissureMissionType(mission)}
-                aria-pressed={active}
-                className={cn(
-                  "inline-flex min-h-[26px] cursor-pointer items-center rounded-md border px-2 text-[11px] font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                  active
-                    ? "border-primary/50 bg-primary/15 text-primary"
-                    : "border-border/70 bg-card/50 text-muted-foreground hover:bg-muted hover:text-foreground",
-                )}
-              >
-                {mission}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
+      {/* Fissures Grid */}
       {filteredList.length === 0 ? (
-        <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border bg-muted/20 px-4 py-6 text-center">
-          <p className="text-sm font-medium text-foreground">
-            {copy.fissures.emptyTitle}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {copy.fissures.emptyDescription}
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-elevated/40 px-3 py-2.5 text-xs">
+          <p className="text-muted-foreground">{copy.fissures.emptyDescription}</p>
           {hasActiveFilters && (
             <Button variant="outline" size="xs" onClick={resetFissureFilters}>
               {copy.clearFilters}
@@ -329,11 +365,14 @@ export function Fissures({
         </div>
       ) : (
         <ScrollArea
-          className={cn(filteredList.length > 6 && "max-h-[420px] pr-2")}
+          className={cn(
+            "pr-1",
+            compact ? "max-h-[360px]" : "max-h-[560px]",
+          )}
         >
           <div
             className={cn(
-              "grid grid-cols-1 gap-2 sm:grid-cols-2",
+              "grid grid-cols-1 gap-1.5 pr-1 pb-1.5 @lg/card:grid-cols-2",
               compact && "gap-1.5",
             )}
           >
@@ -358,7 +397,7 @@ export function Fissures({
                     <GameIcon
                       src={resolveFissureIcon(fissure.tier)}
                       alt={fissure.tier ?? "Relic"}
-                      size={compact ? "md" : "lg"}
+                      size={compact ? "sm" : "md"}
                       fallbackIcon={Sparkles}
                     />
                   }
@@ -378,12 +417,15 @@ export function Fissures({
                           Storm
                         </Badge>
                       )}
-                      <Badge variant="outline" className="gap-1">
+                      <Badge
+                        variant="default"
+                        className="gap-1 bg-muted/65 text-muted-foreground"
+                      >
                         <MissionIcon
-                          className="size-3 text-void"
+                          className="size-3 opacity-80"
                           aria-hidden="true"
                         />
-                        <span className="max-w-[120px] truncate">
+                        <span className="max-w-[110px] truncate">
                           {missionType}
                         </span>
                       </Badge>

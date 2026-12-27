@@ -270,6 +270,19 @@ export const VoidTraderSchema = z.looseObject({
   psId: optionalString,
 });
 
+export const VaultTraderScheduleItemSchema = z.looseObject({
+  expiry: optionalString,
+  item: optionalString,
+});
+
+export const VaultTraderSchema = z.looseObject({
+  ...TimedEntryBase,
+  character: optionalString,
+  location: optionalString,
+  inventory: z.array(VoidTraderInventoryItemSchema).catch([]),
+  schedule: z.array(VaultTraderScheduleItemSchema).catch([]),
+});
+
 export const ZarimanCycleSchema = z.looseObject({
   ...TimedEntryBase,
   state: optionalString,
@@ -302,6 +315,7 @@ export const RawWorldStateSchema = z.looseObject({
   sortie: SortieSchema.nullish().catch(null),
   steelPath: SteelPathSchema.nullish().catch(null),
   vallisCycle: VallisCycleSchema.nullish().catch(null),
+  vaultTrader: VaultTraderSchema.nullish().catch(null),
   voidTrader: VoidTraderSchema.nullish().catch(null),
   zarimanCycle: ZarimanCycleSchema.nullish().catch(null),
 });
@@ -334,6 +348,7 @@ export type VoidTraderInventoryItem = z.infer<typeof VoidTraderInventoryItemSche
 export type VoidTrader = z.infer<typeof VoidTraderSchema> & {
   isActive: boolean;
 };
+export type VaultTrader = z.infer<typeof VaultTraderSchema>;
 export type ZarimanCycle = z.infer<typeof ZarimanCycleSchema>;
 export type ConstructionProgress = z.infer<typeof ConstructionProgressSchema>;
 
@@ -355,6 +370,7 @@ export interface WorldState {
   sortie: Sortie | null;
   steelPath: SteelPath | null;
   vallisCycle: VallisCycle | null;
+  vaultTrader: VaultTrader | null;
   voidTrader: VoidTrader | null;
   zarimanCycle: ZarimanCycle | null;
 }
@@ -460,6 +476,7 @@ export function parseWorldState(
     sortie: parsed.sortie ?? null,
     steelPath: parsed.steelPath ?? null,
     vallisCycle: parsed.vallisCycle ?? null,
+    vaultTrader: parsed.vaultTrader ?? null,
     voidTrader: normalizeVoidTrader(parsed.voidTrader, nowMs),
     zarimanCycle: parsed.zarimanCycle ?? null,
   };

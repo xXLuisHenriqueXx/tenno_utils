@@ -9,11 +9,19 @@ function ScrollArea({
   return (
     <ScrollAreaPrimitive.Root
       data-slot="scroll-area"
-      className={cn("relative overflow-hidden", className)}
+      className={cn(
+        "relative flex min-h-0 flex-col overflow-hidden",
+        className,
+      )}
       {...props}
     >
-      <ScrollAreaPrimitive.Viewport className="size-full rounded-[inherit] outline-none">
-        <ScrollAreaPrimitive.Content>{children}</ScrollAreaPrimitive.Content>
+      <ScrollAreaPrimitive.Viewport
+        data-slot="scroll-area-viewport"
+        className="tenno-scrollbar min-h-0 max-h-[inherit] flex-1 overflow-y-auto overscroll-contain rounded-[inherit] outline-none"
+      >
+        <ScrollAreaPrimitive.Content className="pb-1">
+          {children}
+        </ScrollAreaPrimitive.Content>
       </ScrollAreaPrimitive.Viewport>
       <ScrollAreaPrimitive.Scrollbar
         orientation="vertical"

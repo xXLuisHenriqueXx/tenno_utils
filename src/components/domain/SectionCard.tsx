@@ -103,6 +103,7 @@ export function SectionCard({
     if (isEmpty) {
       return (
         <EmptyState
+          compact
           icon={emptyIcon}
           title={emptyTitle ?? title}
           description={emptyDescription ?? ""}
@@ -115,36 +116,40 @@ export function SectionCard({
   };
 
   return (
-    <section id={id} aria-label={title} className={cn("scroll-mt-24", className)}>
+    <section
+      id={id}
+      aria-label={title}
+      className={cn("scroll-mt-20 min-w-0", className)}
+    >
       <Card
         size={compact ? "sm" : "default"}
-        className="glass-surface h-full border-border/90 hover:border-primary/25"
+        className="@container/card border-border/80 bg-card hover:border-border"
       >
         <Collapsible
           open={open}
           defaultOpen={defaultOpen}
           onOpenChange={onOpenChange}
-          className="flex h-full flex-col gap-3"
+          className="flex min-h-0 flex-col gap-2.5"
         >
-          <div className="flex min-h-[40px] items-center justify-between gap-2">
+          <div className="flex min-h-[34px] items-center justify-between gap-2">
             <CollapsibleTrigger
               aria-label={open === false ? copy.expand : copy.collapse}
-              className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2.5 text-left"
+              className="flex min-h-[36px] min-w-0 flex-1 items-center gap-2 text-left"
             >
               {icon && (
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary">
+                <span className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-muted-foreground">
                   {icon}
                 </span>
               )}
 
-              <h2 className="truncate text-base font-semibold tracking-tight text-foreground">
+              <h2 className="truncate text-sm font-semibold tracking-tight text-foreground sm:text-[15px]">
                 {title}
               </h2>
 
               {badge && <span className="shrink-0">{badge}</span>}
 
               <ChevronDown
-                className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200 group-data-panel-open/trigger:rotate-180"
+                className="ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-150 group-data-panel-open/trigger:rotate-180"
                 aria-hidden="true"
               />
             </CollapsibleTrigger>
@@ -201,7 +206,7 @@ export function SectionCard({
 
           <CollapsibleContent
             className={cn(
-              "flex flex-1 flex-col gap-3",
+              "flex min-h-0 flex-1 flex-col gap-3",
               compact && "gap-2",
               contentClassName,
             )}

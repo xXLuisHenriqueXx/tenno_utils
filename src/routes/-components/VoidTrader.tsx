@@ -127,24 +127,17 @@ export function VoidTrader({
 
           {!data.isActive || inventory.length === 0 ? (
             <EmptyState
+              compact
               icon={
                 <GameIcon
                   src={WARFRAME_ICONS.activities.baro}
                   alt="Baro Ki'Teer"
-                  size="md"
+                  size="xs"
                   tintClassName="bg-gold"
                 />
               }
               title={copy.baro.awayMessage}
-              description={`${copy.baro.awayNext} ${relayName} (${planet})`}
-              action={
-                <Countdown
-                  target={data.activation}
-                  prefix={copy.baro.arrivesIn}
-                  language={language}
-                  showSeconds={false}
-                />
-              }
+              description={`${copy.baro.awayNext} ${relayName}${planet !== "Unknown planet" ? ` (${planet})` : ""}`}
             />
           ) : (
             <div className="space-y-2.5">

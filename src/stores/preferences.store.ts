@@ -7,14 +7,22 @@ import {
   detectDefaultLanguage,
 } from "@/lib/api/config";
 import type { SupportedLanguage } from "@/lib/api/config";
+import type { LayoutProfileId } from "@/data/layout-presets";
 import type { FissureDifficulty } from "@/utils/fissureFilters";
 
 export const SECTION_IDS = [
   "cycles",
   "fissures",
   "voidTrader",
+  "varzia",
   "steelPath",
   "duviriCircuit",
+  "farmWishlist",
+  "foundry",
+  "trade",
+  "adversary",
+  "helminth",
+  "weaponsTracker",
   "alerts",
   "invasions",
   "sortie",
@@ -31,6 +39,7 @@ export type SectionId = (typeof SECTION_IDS)[number];
 export type ThemeMode = "dark" | "light";
 export type ThemePreset = "vitruvian" | "stalker" | "corpus";
 export type DensityMode = "comfortable" | "compact";
+export type DashboardView = "live" | "endgame" | "progress";
 
 export const DEFAULT_PINNED_SECTIONS: SectionId[] = [
   "cycles",
@@ -48,7 +57,7 @@ export const POLL_INTERVAL_OPTIONS = [
   { value: 0, labelPt: "Manual", labelEn: "Manual" },
 ] as const;
 
-export const PREFERENCES_SCHEMA_VERSION = 2;
+export const PREFERENCES_SCHEMA_VERSION = 3;
 export const PREFERENCES_STORAGE_KEY = "tenno_utils_preferences";
 
 const SectionIdSchema = z.enum(SECTION_IDS);
@@ -88,6 +97,10 @@ export const PreferencesDataSchema = z.object({
   language: z.enum(SUPPORTED_LANGUAGES).catch("en"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
   gameplayMode: z.boolean().catch(false),
+  activeView: z.enum(["live", "endgame", "progress"]).catch("live"),
+  layoutProfile: z
+    .enum(["full", "relicFarm", "resetEndgame", "openWorld"])
+    .catch("full"),
   pollIntervalMs: z
     .number()
     .refine(
@@ -143,6 +156,8 @@ export function createDefaultPreferences(
     language,
     density: "comfortable",
     gameplayMode: false,
+    activeView: "live",
+    layoutProfile: "full",
     pollIntervalMs: API_CONFIG.defaultPollIntervalMs,
     sectionOrder: [...SECTION_IDS],
     hiddenSections: [],
@@ -313,6 +328,8 @@ export interface PreferencesStore extends PreferencesData {
   setDensity: (density: DensityMode) => void;
   setGameplayMode: (enabled: boolean) => void;
   toggleGameplayMode: () => void;
+  setActiveView: (view: DashboardView) => void;
+  setLayoutProfile: (profile: LayoutProfileId) => void;
   setPollIntervalMs: (intervalMs: number) => void;
   toggleSectionVisibility: (id: SectionId) => void;
   toggleSectionCollapsed: (id: SectionId) => void;
@@ -352,6 +369,8 @@ function extractPreferencesData(state: PreferencesStore): PreferencesData {
     language: state.language,
     density: state.density,
     gameplayMode: state.gameplayMode,
+    activeView: state.activeView,
+    layoutProfile: state.layoutProfile,
     pollIntervalMs: state.pollIntervalMs,
     sectionOrder: state.sectionOrder,
     hiddenSections: state.hiddenSections,
@@ -378,6 +397,8 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setGameplayMode: (gameplayMode) => set({ gameplayMode }),
       toggleGameplayMode: () =>
         set((state) => ({ gameplayMode: !state.gameplayMode })),
+      setActiveView: (activeView) => set({ activeView }),
+      setLayoutProfile: (layoutProfile) => set({ layoutProfile }),
       setPollIntervalMs: (pollIntervalMs) => set({ pollIntervalMs }),
 
       toggleSectionVisibility: (id) =>
@@ -616,6 +637,12 @@ export const usePreferencesStore = create<PreferencesStore>()(
       storage: createJSONStorage(() => localStorage),
       migrate: (persistedState, version) =>
         migratePreferences(persistedState, version),
+      // Always normalize on hydration so newly added SECTION_IDS appear even
+      // when persisted storage shares the current schema version.
+      merge: (persistedState, currentState) => ({
+        ...currentState,
+        ...migratePreferences(persistedState),
+      }),
       partialize: (state) => extractPreferencesData(state),
     },
   ),

@@ -54,9 +54,19 @@ import type {
   ThemeMode,
   ThemePreset,
 } from "@/stores/preferences.store";
+import { useTennoProfileStore } from "@/stores/tennoProfile.store";
 import { FISSURE_MISSION_TYPES } from "@/utils/fissureFilters";
 import type { FissureDifficulty } from "@/utils/fissureFilters";
+import {
+  MAX_MASTERY_RANK,
+  formatMasteryRank,
+  getMasteryRankDailyCaps,
+} from "@/utils/masteryRank";
 import { playAlertChime } from "@/utils/soundAlert";
+import {
+  exportUnifiedBackupJson,
+  importUnifiedBackupJson,
+} from "@/utils/unifiedBackup";
 
 const WATCHLIST_SUGGESTIONS = [
   "Orokin Catalyst",
@@ -110,8 +120,12 @@ interface SettingsSheetProps {
 
 export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   const prefs = usePreferencesStore();
+  const masteryRank = useTennoProfileStore((s) => s.masteryRank);
+  const setMasteryRank = useTennoProfileStore((s) => s.setMasteryRank);
+  const mrCaps = getMasteryRankDailyCaps(masteryRank);
   const copy = getUiCopy(prefs.language);
   const isPt = prefs.language === "pt";
+  const locale = isPt ? "pt-BR" : "en-US";
 
   const [newFav, setNewFav] = useState("");
   const [draggedId, setDraggedId] = useState<SectionId | null>(null);
@@ -171,16 +185,18 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
   };
 
   const handleExport = () => {
-    const json = prefs.exportPreferences();
+    const json = exportUnifiedBackupJson();
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "tenno-utils-preferences.json";
+    link.download = "tenno-utils-backup.json";
     link.click();
     URL.revokeObjectURL(url);
     toast.success(
-      isPt ? "Configuração exportada em JSON." : "Preferences exported as JSON.",
+      isPt
+        ? "Backup unificado exportado em JSON."
+        : "Unified backup exported as JSON.",
     );
   };
 
@@ -191,12 +207,12 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
     if (!file) return;
     try {
       const text = await file.text();
-      const result = prefs.importPreferences(text);
+      const result = importUnifiedBackupJson(text);
       if (result.ok) {
         toast.success(
           isPt
-            ? "Configurações importadas com sucesso!"
-            : "Preferences imported successfully!",
+            ? "Backup importado com sucesso!"
+            : "Backup imported successfully!",
         );
       } else {
         toast.error(
@@ -268,6 +284,65 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
           <ScrollArea className="min-h-0 flex-1 px-5 py-4">
             {/* General Tab */}
             <TabsContent value="general" className="space-y-5">
+              {/* Tenno Profile — Mastery Rank & Daily Caps */}
+              <div className="space-y-2.5 rounded-xl border border-gold/30 bg-gold/5 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-xs font-semibold uppercase tracking-wide text-gold">
+                    {isPt ? "Perfil Tenno (Mastery Rank)" : "Tenno Profile (Mastery Rank)"}
+                  </label>
+                  <Badge variant="gold" className="font-mono text-xs">
+                    {mrCaps.label}
+                  </Badge>
+                </div>
+
+                <Select<string>
+                  value={String(masteryRank)}
+                  onValueChange={(val) => {
+                    if (val !== null) setMasteryRank(Number(val));
+                  }}
+                >
+                  <SelectTrigger aria-label="Mastery Rank">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Array.from(
+                      { length: MAX_MASTERY_RANK + 1 },
+                      (_, idx) => idx,
+                    ).map((mr) => (
+                      <SelectItem key={mr} value={String(mr)}>
+                        {formatMasteryRank(mr)}
+                        {mr > 30
+                          ? ` (${isPt ? "Lendário" : "Legendary"} ${mr - 30})`
+                          : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+
+                <div className="grid grid-cols-3 gap-1.5 pt-1 text-center">
+                  <div className="rounded-lg border border-border/70 bg-card/70 p-1.5">
+                    <p className="text-[10px] text-muted-foreground">Standing</p>
+                    <p className="font-mono text-xs font-semibold text-foreground tabular-nums">
+                      {mrCaps.standingCap.toLocaleString(locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/70 bg-card/70 p-1.5">
+                    <p className="text-[10px] text-muted-foreground">
+                      {isPt ? "Foco" : "Focus"}
+                    </p>
+                    <p className="font-mono text-xs font-semibold text-foreground tabular-nums">
+                      {mrCaps.focusCap.toLocaleString(locale)}
+                    </p>
+                  </div>
+                  <div className="rounded-lg border border-border/70 bg-card/70 p-1.5">
+                    <p className="text-[10px] text-muted-foreground">Trades</p>
+                    <p className="font-mono text-xs font-semibold text-foreground tabular-nums">
+                      {mrCaps.tradesCap}
+                    </p>
+                  </div>
+                </div>
+              </div>
+
               {/* Theme */}
               <div className="space-y-2">
                 <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -421,7 +496,12 @@ export function SettingsSheet({ open, onOpenChange }: SettingsSheetProps) {
               {/* Export / Import */}
               <div className="space-y-2">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                  {isPt ? "Backup das Configurações" : "Configuration Backup"}
+                  {isPt ? "Backup Unificado (JSON)" : "Unified Backup (JSON)"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {isPt
+                    ? "Inclui Perfil MR, Wishlist, Helminth, Armas, Forja, Adversário, Trade, Checklists e Layout (compatível com backups antigos)."
+                    : "Includes MR Profile, Wishlist, Helminth, Weapons, Foundry, Adversary, Trade, Checklists & Layout (backwards compatible)."}
                 </p>
                 <div className="grid grid-cols-2 gap-2">
                   <Button variant="outline" onClick={handleExport}>

@@ -30,9 +30,9 @@ export function ItemRow({
   return (
     <div
       className={cn(
-        "flex items-start justify-between gap-3 rounded-xl border border-border/80 bg-surface-elevated/55 transition-colors hover:border-border",
-        compact ? "px-3 py-2" : "px-3.5 py-2.5",
-        highlighted && "border-gold/45 bg-gold/8",
+        "flex items-start justify-between gap-3 rounded-lg border border-transparent bg-surface-elevated/50 transition-colors duration-150 hover:bg-surface-elevated/85",
+        compact ? "px-2.5 py-2" : "px-3 py-2.5",
+        highlighted && "border-gold/40 bg-gold/8 hover:bg-gold/12",
         className,
       )}
     >
