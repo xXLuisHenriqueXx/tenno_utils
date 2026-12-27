@@ -7,6 +7,7 @@ import {
   detectDefaultLanguage,
 } from "@/lib/api/config";
 import type { SupportedLanguage } from "@/lib/api/config";
+import type { LayoutProfileId } from "@/data/layout-presets";
 import type { FissureDifficulty } from "@/utils/fissureFilters";
 
 export const SECTION_IDS = [
@@ -94,6 +95,9 @@ export const PreferencesDataSchema = z.object({
   language: z.enum(SUPPORTED_LANGUAGES).catch("en"),
   density: z.enum(["comfortable", "compact"]).catch("comfortable"),
   gameplayMode: z.boolean().catch(false),
+  layoutProfile: z
+    .enum(["full", "relicFarm", "resetEndgame", "openWorld"])
+    .catch("full"),
   pollIntervalMs: z
     .number()
     .refine(
@@ -149,6 +153,7 @@ export function createDefaultPreferences(
     language,
     density: "comfortable",
     gameplayMode: false,
+    layoutProfile: "full",
     pollIntervalMs: API_CONFIG.defaultPollIntervalMs,
     sectionOrder: [...SECTION_IDS],
     hiddenSections: [],
@@ -319,6 +324,7 @@ export interface PreferencesStore extends PreferencesData {
   setDensity: (density: DensityMode) => void;
   setGameplayMode: (enabled: boolean) => void;
   toggleGameplayMode: () => void;
+  setLayoutProfile: (profile: LayoutProfileId) => void;
   setPollIntervalMs: (intervalMs: number) => void;
   toggleSectionVisibility: (id: SectionId) => void;
   toggleSectionCollapsed: (id: SectionId) => void;
@@ -358,6 +364,7 @@ function extractPreferencesData(state: PreferencesStore): PreferencesData {
     language: state.language,
     density: state.density,
     gameplayMode: state.gameplayMode,
+    layoutProfile: state.layoutProfile,
     pollIntervalMs: state.pollIntervalMs,
     sectionOrder: state.sectionOrder,
     hiddenSections: state.hiddenSections,
@@ -384,6 +391,7 @@ export const usePreferencesStore = create<PreferencesStore>()(
       setGameplayMode: (gameplayMode) => set({ gameplayMode }),
       toggleGameplayMode: () =>
         set((state) => ({ gameplayMode: !state.gameplayMode })),
+      setLayoutProfile: (layoutProfile) => set({ layoutProfile }),
       setPollIntervalMs: (pollIntervalMs) => set({ pollIntervalMs }),
 
       toggleSectionVisibility: (id) =>
