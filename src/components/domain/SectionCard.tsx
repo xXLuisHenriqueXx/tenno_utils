@@ -124,7 +124,7 @@ export function SectionCard({
           open={open}
           defaultOpen={defaultOpen}
           onOpenChange={onOpenChange}
-          className="flex h-full flex-col gap-3"
+          className="flex h-full min-h-0 flex-col gap-3"
         >
           <div className="flex min-h-[40px] items-center justify-between gap-2">
             <CollapsibleTrigger
@@ -201,7 +201,7 @@ export function SectionCard({
 
           <CollapsibleContent
             className={cn(
-              "flex flex-1 flex-col gap-3",
+              "flex min-h-0 flex-1 flex-col gap-3",
               compact && "gap-2",
               contentClassName,
             )}
