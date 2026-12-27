@@ -21,8 +21,10 @@ import { ArchonHunts } from "./-components/ArchonHunts";
 import { Cycles } from "./-components/Cycles";
 import { DuviriCircuit } from "./-components/DuviriCircuit";
 import { Events } from "./-components/Events";
+import { FarmWishlist } from "./-components/FarmWishlist";
 import { Fissures } from "./-components/Fissures";
 import { Footer } from "./-components/Footer";
+import { HelminthChecklist } from "./-components/HelminthChecklist";
 import { Invasions } from "./-components/Invasions";
 import { MobileNav } from "./-components/MobileNav";
 import { Sortie } from "./-components/Sortie";
@@ -44,6 +46,8 @@ import { getUiCopy } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import { WARFRAME_ICONS } from "@/static/data/warframe-icons.data";
 import type { SectionId } from "@/stores/preferences.store";
+import { useTennoProfileStore } from "@/stores/tennoProfile.store";
+import { getMasteryRankDailyCaps } from "@/utils/masteryRank";
 
 const LazyArchimedeas = lazy(() =>
   import("./-components/Archimedeas").then((m) => ({ default: m.Archimedeas })),
@@ -77,6 +81,7 @@ function getSectionSpanClass(id: SectionId, gameplayMode: boolean): string {
     case "fissures":
     case "invasions":
     case "voidTrader":
+    case "farmWishlist":
       return "md:col-span-2";
     case "weeklyActivities":
       return "md:col-span-2 xl:col-span-3";
@@ -87,6 +92,8 @@ function getSectionSpanClass(id: SectionId, gameplayMode: boolean): string {
 
 function Home() {
   const prefs = usePreferences();
+  const masteryRank = useTennoProfileStore((s) => s.masteryRank);
+  const mrCaps = getMasteryRankDailyCaps(masteryRank);
   const copy = getUiCopy(prefs.language);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -218,6 +225,10 @@ function Home() {
         return (
           <DuviriCircuit {...shared} data={worldState?.duviriCycle ?? null} />
         );
+      case "farmWishlist":
+        return <FarmWishlist {...shared} />;
+      case "helminth":
+        return <HelminthChecklist {...shared} />;
       case "archimedeas":
         return (
           <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
@@ -300,6 +311,17 @@ function Home() {
           />
 
           <div className="flex shrink-0 items-center gap-1.5">
+            {!gameplayMode && (
+              <button
+                type="button"
+                onClick={() => setSettingsOpen(true)}
+                title={`Standing: ${mrCaps.standingCap.toLocaleString()} · Focus: ${mrCaps.focusCap.toLocaleString()} · Trades: ${mrCaps.tradesCap}`}
+                className="hidden h-[34px] cursor-pointer items-center gap-1 rounded-lg border border-gold/35 bg-gold/10 px-2.5 font-mono text-xs font-semibold text-gold transition-colors hover:bg-gold/18 xl:inline-flex"
+              >
+                {mrCaps.label}
+              </button>
+            )}
+
             <Button
               variant={gameplayMode ? "gold" : "outline"}
               size="sm"
