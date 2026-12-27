@@ -1,4 +1,8 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { render } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { FoundryAlertsObserver } from "@/routes/-components/FoundryTracker";
 import {
   FOUNDRY_PRESETS,
   analyzeRequiemSlots,
@@ -54,6 +58,40 @@ describe("Foundry Tracker store", () => {
     expect(items[0]?.id).toBe(restarted.id);
     expect(items[0]?.notified).toBe(false);
     expect(items[0]?.endsAt).toBe(nextNow + 23 * 3_600_000);
+  });
+
+  it("fires a single completion notification when a Foundry craft finishes", () => {
+    const toastSpy = vi.spyOn(toast, "success").mockImplementation(() => "");
+    const pastStart = Date.now() - 24 * 3_600_000;
+
+    useSessionToolsStore
+      .getState()
+      .startFoundryPreset("forma", "Forma", pastStart);
+
+    const { rerender } = render(
+      createElement(FoundryAlertsObserver, {
+        notificationsEnabled: false,
+        soundMuted: true,
+        language: "en",
+      }),
+    );
+
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+    expect(useSessionToolsStore.getState().foundryItems[0]?.notified).toBe(
+      true,
+    );
+
+    // Re-rendering does not trigger a duplicate alert for the same craft
+    rerender(
+      createElement(FoundryAlertsObserver, {
+        notificationsEnabled: false,
+        soundMuted: true,
+        language: "en",
+      }),
+    );
+    expect(toastSpy).toHaveBeenCalledTimes(1);
+
+    toastSpy.mockRestore();
   });
 });
 
