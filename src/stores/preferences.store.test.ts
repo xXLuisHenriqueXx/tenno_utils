@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { resolveVisibleSections } from "@/data/layout-presets";
 import { findWatchlistMatches } from "@/hooks/useWatchlistNotifications";
 import { parseWorldState } from "@/lib/api/schemas";
 import {
@@ -74,6 +75,41 @@ describe("preferences schema migration and export/import", () => {
     expect(migrated.themePreset).toBe("vitruvian");
     expect(migrated.gameplayMode).toBe(false);
     expect(migrated.pinnedSections.length).toBeGreaterThan(0);
+  });
+
+  it("appends newly added v2/v3 sections when hydrating stale persisted sectionOrder", () => {
+    const staleOrder = [
+      "cycles",
+      "fissures",
+      "voidTrader",
+      "steelPath",
+      "duviriCircuit",
+    ] as const;
+
+    const migrated = migratePreferences({ sectionOrder: [...staleOrder] }, 2);
+    expect(migrated.sectionOrder).toContain("farmWishlist");
+    expect(migrated.sectionOrder).toContain("helminth");
+    expect(migrated.sectionOrder).toContain("foundry");
+    expect(migrated.sectionOrder).toContain("adversary");
+    expect(migrated.sectionOrder).toContain("varzia");
+    expect(migrated.sectionOrder).toContain("trade");
+    expect(migrated.sectionOrder).toContain("weaponsTracker");
+
+    // Defense-in-depth: resolveVisibleSections also surfaces missing SECTION_IDS in Full mode
+    const resolved = resolveVisibleSections({
+      sectionOrder: [...staleOrder],
+      hiddenSections: [],
+      pinnedSections: [],
+      gameplayMode: false,
+      layoutProfile: "full",
+    });
+    expect(resolved).toContain("helminth");
+    expect(resolved).toContain("weaponsTracker");
+    expect(resolved).toContain("farmWishlist");
+    expect(resolved).toContain("foundry");
+    expect(resolved).toContain("adversary");
+    expect(resolved).toContain("varzia");
+    expect(resolved).toContain("trade");
   });
 
   it("rejects malformed JSON on import", () => {
