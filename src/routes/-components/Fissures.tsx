@@ -329,11 +329,14 @@ export function Fissures({
         </div>
       ) : (
         <ScrollArea
-          className={cn(filteredList.length > 6 && "max-h-[420px] pr-2")}
+          className={cn(
+            "pr-1",
+            compact ? "max-h-[340px]" : "max-h-[440px]",
+          )}
         >
           <div
             className={cn(
-              "grid grid-cols-1 gap-2 sm:grid-cols-2",
+              "grid grid-cols-1 gap-2 pr-1 pb-1.5 sm:grid-cols-2",
               compact && "gap-1.5",
             )}
           >

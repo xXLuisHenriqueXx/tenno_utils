@@ -286,3 +286,35 @@
   background-color: color-mix(in oklch, var(--card) 88%, transparent);
   backdrop-filter: blur(12px);
 }
+
+.tenno-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklch, var(--muted-foreground) 38%, transparent)
+    transparent;
+}
+
+.tenno-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.tenno-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.tenno-scrollbar::-webkit-scrollbar-thumb {
+  background-color: color-mix(
+    in oklch,
+    var(--muted-foreground) 35%,
+    transparent
+  );
+  border-radius: 9999px;
+}
+
+.tenno-scrollbar::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(
+    in oklch,
+    var(--muted-foreground) 55%,
+    transparent
+  );
+}
