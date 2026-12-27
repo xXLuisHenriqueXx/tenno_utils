@@ -19,6 +19,7 @@ export const WORLD_STATE_FIELDS = [
   "sortie",
   "steelPath",
   "vallisCycle",
+  "vaultTrader",
   "voidTrader",
   "zarimanCycle",
 ] as const;

@@ -36,6 +36,8 @@ import { Invasions } from "./-components/Invasions";
 import { MobileNav } from "./-components/MobileNav";
 import { Sortie } from "./-components/Sortie";
 import { SteelPath } from "./-components/SteelPath";
+import { TradeTracker } from "./-components/TradeTracker";
+import { Varzia } from "./-components/Varzia";
 import { VoidTrader } from "./-components/VoidTrader";
 import { WatchlistPopover } from "./-components/WatchlistPopover";
 import type { BaseSectionProps } from "./-components/section.types";
@@ -211,6 +213,8 @@ function Home() {
         return <Fissures {...shared} data={worldState?.fissures ?? []} />;
       case "voidTrader":
         return <VoidTrader {...shared} data={worldState?.voidTrader ?? null} />;
+      case "varzia":
+        return <Varzia {...shared} data={worldState?.vaultTrader ?? null} />;
       case "alerts":
         return <Alerts {...shared} data={worldState?.alerts ?? []} />;
       case "invasions":
@@ -237,6 +241,8 @@ function Home() {
         return <FarmWishlist {...shared} />;
       case "foundry":
         return <FoundryTracker {...shared} />;
+      case "trade":
+        return <TradeTracker {...shared} />;
       case "adversary":
         return <AdversaryTracker {...shared} />;
       case "helminth":
